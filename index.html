@@ -431,8 +431,10 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 #w3d{position:fixed;inset:0;z-index:200;background:#EDF1F5}
 #w3d iframe{width:100%;height:100%;border:0;display:block}
 body.w3dopen{overflow:hidden}
-.laybtn.l3d{margin-left:8px}
-.laybtn .lb3{min-width:34px;height:34px;padding:0 6px;border-radius:10px;background:var(--deep);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;letter-spacing:.02em}
+.ubrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.laybtn.l3d{min-height:48px;padding:0 20px 0 8px;gap:10px;background:var(--deep);color:#fff;border-radius:14px;box-shadow:0 3px 0 #0E2A3B;font-size:18px}
+.laybtn.l3d:active{transform:translateY(2px);box-shadow:0 1px 0 #0E2A3B}
+.laybtn .lb3{min-width:36px;height:34px;padding:0 6px;border-radius:9px;background:#fff;color:var(--deep);display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;letter-spacing:.02em}
 </style>
 </head><body>
 
@@ -955,7 +957,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.3.610', toastT = null;
+var VERSION = '12.3.814', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1828,7 +1830,7 @@ function layOpen(unit){ return !!cur.open[unit]; }
 function layoutRow(unit, ncols){
   var u = cur && cur.units[unit]; if (!u) return '';
   var on = layOpen(unit);
-  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>' + (u.label ? esc(u.label) : 'Unit ' + esc(unit) + ' layout') + '</button>' + (unit !== 'Fence' ? '<button type="button" class="laybtn l3d" data-u3d="' + esc(unit) + '"><span class="lb3">3D</span>See it in 3D</button>' : '') + '</td></tr>';
+  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><div class="ubrow"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>' + (u.label ? esc(u.label) : 'Unit ' + esc(unit) + ' layout') + '</button>' + (unit !== 'Fence' ? '<button type="button" class="laybtn l3d" data-u3d="' + esc(unit) + '"><span class="lb3">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';
   if (on){ var svg = ''; try { svg = LAY.svg(u); } catch (e) { svg = '<div class="legend">Couldn’t draw this unit.</div>'; } h += '<tr class="layrow"><td colspan="' + ncols + '"><div class="layout">' + svg + '</div></td></tr>'; }
   return h;
 }
