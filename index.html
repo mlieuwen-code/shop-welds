@@ -1006,7 +1006,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.3.1855', toastT = null;
+var VERSION = '12.3.1856', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1174,8 +1174,10 @@ function renderWeldList(box, have, done){
   Object.keys(seen).forEach(function(id){ if (seen[id] > 1 && now - seen[id] > 30 * 864e5){ delete seen[id]; seenCh = true; } });
   if (seenCh) lsSet('weld-pri-seen', seen);
   var isNew = function(id){ return prioRank(id) < Infinity && seen[id] > 1 && now - seen[id] < 864e5; };
+  // the #number counts only priority jobs still on this list and not yet welded, so the next one moves up to #1
+  var prioLiveW = prio.filter(function(id){ return info.some(function(x){ return x.f.id === id && !x.ws.fin; }); });
   var card = function(x, i, isReady){
-    var f = x.f, on = have.indexOf(f.id) >= 0, pr = prioRank(f.id), st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';
+    var f = x.f, on = have.indexOf(f.id) >= 0, pr = x.ws.fin ? Infinity : (prioLiveW.indexOf(f.id) < 0 ? Infinity : prioLiveW.indexOf(f.id)), st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';
     if (x.ws.fin) st = '<span class="fin-tag">✓ Welded · ' + esc(x.ws.fin.by) + ' · ' + day(x.ws.fin.at) + '</span>';
     else if (isReady) st = (x.ws.d ? '<span class="signoff">' + x.ws.d + ' of ' + x.ws.n + ' welded</span>' : WELD_BOXES ? 'Not started' : '<span class="signoff">Ready to weld</span>') + ' · assembled' + (x.asm.by ? ' by ' + esc(x.asm.by) : '') + ' ' + day(x.asm.at);
     else st = 'Still in the shop · ' + jobStatus(x.s.total ? x.s : null) + (x.ws.d ? ' · ' + x.ws.d + ' welded' : '');
