@@ -1,6 +1,6 @@
 // Shop Welds: keeps a full copy of the app on the tablet so it opens with no signal.
 // With signal, the app page comes fresh from the web (so updates show up straight away); after 3 seconds, or offline, the tablet's copy is used.
-const CACHE = 'shopwelds-7cb5a59bd6';
+const CACHE = 'shopwelds-b12ac4e896';
 const CORE = ['./', 'index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'pdf.min.js', 'pdf.worker.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shopwelds-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -48,6 +48,8 @@ self.addEventListener('push', e => {
         return wpSave(conf).then(() => notes);
       });
   }).catch(() => null).then(notes => {
+    // tell an open Shop Welds to check the shop right away (a job assembled, a priority change…)
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage({ type: 'weld-refresh' }))).catch(() => {});
     if (notes && !notes.length) return;   // nothing new (already shown)
     if (!notes) return self.registration.showNotification('Shop Welds', { body: 'Something changed in the shop. Tap to open Shop Welds.', tag: 'weld', icon: 'icon-192.png' });
     return self.registration.showNotification(notes.length > 1 ? 'Shop Welds · ' + notes.length + ' updates' : 'Shop Welds', {

@@ -1006,7 +1006,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.3.1856', toastT = null;
+var VERSION = '12.4.613', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2233,13 +2233,23 @@ function syncNow(){
 setInterval(function(){ if (cur && !document.hidden && !el('job').hidden) syncNow(); }, 30000);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden){ if (cur && !el('job').hidden) syncNow(); else if (!el('list').hidden) loadList(); } });
 // the job list re-checks Drive every minute while it's on screen (new jobs, priority changes from the office)
+// and straight away when an alert comes in (a job assembled, a priority change), on the list or in an open job
+if (WELD && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){
+  if (!e.data || e.data.type !== 'weld-refresh' || document.hidden) return;
+  if (!el('list').hidden && el('modal').hidden) loadList(); else if (cur && !el('job').hidden) syncNow();
+});
 setInterval(function(){ if (!document.hidden && !el('list').hidden && el('modal').hidden) loadList(); }, 60000);
 // the job list: pull every job's progress so the counts and sign-offs match the other tablet
 function pullW(id){
   return api('progget', { id: wId(id) }).then(function(r){
-    wChecked[id] = 1; if (!r.prog) return;
-    var m = mergeProg(wLoad(id), decodeProg(JSON.parse(r.prog)));
-    wSave(id, m); writeWSum(id, m);
+    wChecked[id] = 1;
+    var mine = wLoad(id), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null, m = remote ? mergeProg(mine, remote) : mine;
+    if (remote){ wSave(id, m); writeWSum(id, m); }
+    // the weld tablet also sends up anything the backend is missing (a Welding complete or ticks whose save didn't get through),
+    // so every tablet, and Shop Cuts, sees the same thing
+    var sig = function(x){ return JSON.stringify([x.fin, x.finX || 0, x.done, x.un || {}]); };
+    if (WELD && (m.fin || Object.keys(m.done).length) && (!remote || sig(m) !== sig(remote)))
+      return api('progset', { id: wId(id), prog: JSON.stringify(encodeProg(m)) }).catch(function(){});
   });
 }
 function mgrDone(){ return (doneJobs || []).filter(function(d){ return d.doneAt >= WELD_START && !wLoad(d.id).fin; }); }
@@ -2257,7 +2267,11 @@ function pullAll(then){
       // weld progress: always on the weld tablet and the manager screen; on the shop tablets only once a job is assembled
       if (WELD || mgrOn || m.asm) return pullW(f.id);
     }).catch(function(){});
-  }).concat(lateCand().map(function(f){ return pullW(f.id).catch(function(){}); }), !mgrOn ? [] : mgrDone().map(function(d){
+  }).concat(lateCand().map(function(f){ return pullW(f.id).catch(function(){}); }),
+    // completed jobs this weld tablet signed off: make sure the backend has the Welding complete (checked once each)
+    !WELD ? [] : (doneJobs || []).filter(function(d){ return d.doneAt >= WELD_START && wLoad(d.id).fin && !lsGet('weld-wok:' + d.id); }).map(function(d){
+      return pullW(d.id).then(function(){ lsSet('weld-wok:' + d.id, 1); }).catch(function(){});
+    }), !mgrOn ? [] : mgrDone().map(function(d){
     // manager screen: jobs completed since welding started that this device hasn't got the records for yet (asked for once each)
     return pullW(d.id).then(function(){ if (lsGet(progKey(d.id))) return; return api('progget', { id: d.id }).then(function(r){ if (r.prog) lsSet(progKey(d.id), encodeProg(decodeProg(JSON.parse(r.prog)))); }); }).catch(function(){});
   }))).then(function(){ if (!el('list').hidden) renderList(false); else if (!el('mgr').hidden) renderMgr(); catchUpCompleted(); prefetch(); if (then) then(); });
