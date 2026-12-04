@@ -1006,7 +1006,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.4.613', toastT = null;
+var VERSION = '12.4.614', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2415,6 +2415,8 @@ function openJob(f){
         });
         return items;
       }).then(function(items){
+        // a sheet type this tablet can't draw yet (mech screens): stay on the list instead of failing
+        if (!items || !items.length){ cur = null; msg('This job’s sheets (mech screens) can’t be shown on this tablet yet. Tap Welded on the list when it’s welded.'); return; }
         el('jobName').textContent = f.name.replace(/\.xlsx$/i, '');
         el('list').hidden = true; el('job').hidden = false; window.scrollTo(0, 0);
         renderCur(); saveLocal();
