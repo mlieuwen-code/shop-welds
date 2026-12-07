@@ -1,0 +1,410 @@
+[
+ {
+  "name": "sheet: plate diagrams on top",
+  "old": "(WELD && isTop() && /^(CUT SHEET|POST SHEET)$/.test(sh.name) ? '<div class=\"bpnote\"><b>Top mount · weld-on base plates</b><span class=\"bpkey\"><i>Cen</i> centred on the plate · <i>Off</i> offset: post at the outer end, plate reaches in under the rail · <i>Rev</i> reverse offset: plate sticks out past the end · <i>L / R</i> left / right end of the rail · <i>EC</i> corner turns right with the run, <i>IC</i> turns left · 4x4 plates for 2x2 posts</span>' + (sh.name === 'POST SHEET' ? 'Post lengths are in section 1. The plates to weld, and how many of each, are under Base plates. The Cuts tab shows which plate goes on each rail end.' : 'The L Post and R Post columns show which base plate goes on each end of the rail. The Posts tab has the post lengths and the plate totals.') + '</div>' : '') + ",
+  "new": "(fenceTop(item) ? fencePlates(item) : '') + customPlates(item) + ",
+  "note": "top mount fences and custom posts get their base plate diagrams above the table; the railing plate note moves under the sheet"
+ },
+ {
+  "name": "sheet: pickets card + fence layout",
+  "old": "  var rmk = cur && cur.f.remake && sh.name === 'CUT SHEET' ? cur.f.remake : null;\n",
+  "new": "  var rmk = cur && cur.f.remake && sh.name === 'CUT SHEET' ? cur.f.remake : null;\n  var plateRows = '';\n",
+  "note": "a place for the weld tablet's Base plates list"
+ },
+ {
+  "name": "sheet: pickets card + fence layout 2",
+  "old": "  var tapBox = sh.name === 'SLEEVES'",
+  "new": "  // fences: the layout sits in its own table just above the cut list, so the cut list's stripes still line up with Dave's tablet\n  // fences: Pickets cut by Fab (red / green) then the layout, above the cut list. The hidden row keeps the stripes in line with Dave's tablet, where his sort bar sits.\n  if (L.fence) h = h.replace('<table class=\"sheet fence\">', '<div class=\"pkwrap\">' + pkBanner() + '</div>' + (cur && cur.units && cur.units.Fence ? '<table class=\"sheet laytab\">' + layoutRow('Fence', 1) + '</table>' : '') + '<table class=\"sheet fence\">');   // stands in for Shop Cuts' sort row, so the stripes line up with Dave's tablet\n  var tapBox = sh.name === 'SLEEVES'",
+  "note": "fences: Pickets cut (tap to check off) and the fence layout above the cut list"
+ },
+ {
+  "name": "sheet: no pickets row in the table",
+  "old": "    if (isCut && r === L.hdr && WELD && L.fence) h += '<tr class=\"sortrow\"><td colspan=\"' + NC + '\"><div class=\"sortbar\"><span class=\"sgl\">Pickets Cut</span><b class=\"pkro' + (cur.done[PK_KEY] ? ' on' : '') + '\">' + (cur.done[PK_KEY] ? 'YES' : 'NO') + '</b></div></td></tr>';\n",
+  "new": "",
+  "note": "the big Pickets card replaces Shop Cuts' small Pickets row on the weld tablet"
+ },
+ {
+  "name": "sheet: fence plate columns",
+  "old": "  var bpC = {}, bpFrom = Infinity, bpTo = Infinity;\n",
+  "new": "  var bpC = {}, bpFrom = Infinity, bpTo = Infinity, fpC = {}, fTop = fenceTop(item);\n  if (fTop) L.cols.forEach(function(c){ var t = L.txt(L.hdr, c).trim(); if (/^left post$/i.test(t)) fpC[c] = 'L'; if (/^right post$/i.test(t)) fpC[c] = 'R'; });\n",
+  "note": "top mount fences: which column is the left / right post"
+ },
+ {
+  "name": "sheet: Base plates list",
+  "old": "  order.forEach(function(r){\n",
+  "new": "  if (WELD && sh.name === 'POST SHEET' && isTop()){\n    var inSec = null, firstSec = true;\n    order = order.filter(function(r){\n      var t0 = L.txt(r, L.cols[0]);\n      if (SEC_RE.test(t0)){ inSec = /bracket|plate/i.test(t0); firstSec = false; return inSec; }\n      if (firstSec) return !/^\\s*(post height|block height|bracket height|standoff)\\b/i.test(t0);\n      if (inSec && !L.cols.some(function(c){ return L.txt(r, c) !== ''; })) inSec = false;   // the plate list ends at the first blank row\n      return inSec;\n    });\n    var pl = weldPlates(item, done);\n    if (pl){ var secRow = order.filter(function(r){ return SEC_RE.test(L.txt(r, L.cols[0])); })[0]; order = order.filter(function(r){ return secRow == null || r <= secRow; }); plateRows = pl; }\n  }\n  order.forEach(function(r){\n",
+  "note": "top mount Post Sheet: only the posts and the plates to weld, merged by type"
+ },
+ {
+  "name": "sheet: words for the welder",
+  "old": "      if (sh.name === 'POST SHEET' && /^cj$/i.test(t.trim())) t = 'Joints';\n",
+  "new": "      if (WELD && isTop() && sh.name === 'CUT SHEET' && r === L.hdr) t = t.replace(/^\\s*L\\s*Post\\s*$/i, 'Left post').replace(/^\\s*R\\s*Post\\s*$/i, 'Right post');\n      if (WELD && sh.name === 'POST SHEET' && isTop() && c === L.cols[0]) t = t.replace(/^\\d+\\s*[·.\\-]\\s*/, '');   // only the plates show, so no section number\n      var pkc = '';\n      if (t === '\\u0001PK'){ t = cur && cur.done[PK_KEY] ? '✓ YES' : '✗ NO'; pkc = cur && cur.done[PK_KEY] ? 'pkyes' : 'pkno2'; }\n      if (sh.name === 'POST SHEET' && /^cj$/i.test(t.trim())) t = 'Joints';\n",
+  "note": "L Post / R Post read Left post / Right post; Pickets tab YES / NO"
+ },
+ {
+  "name": "sheet: pickets cell colour",
+  "old": "      var cls = [], blkParts = null;\n",
+  "new": "      var cls = pkc ? [pkc] : [], blkParts = null;\n",
+  "note": ""
+ },
+ {
+  "name": "sheet: plate names in full words",
+  "old": "      var bd = cls.indexOf('bp') >= 0 ? bpDesc(t) : '';\n      h += '<td' + (cls.length ? ' class=\"' + cls.join(' ') + '\"' : '') + (style ? ' style=\"' + style + '\"' : '') + attr + '>' + (bd ? '<span class=\"bpw\">' + bpIcon(t, bpC[c] || '') + '<span>' + (big ? measure(t) : esc(t)) + '<small class=\"bpd\">' + esc(bd) + '</small></span></span>' : (big ? measure(t) : esc(t))) + '</td>';\n",
+  "new": "      var fcode = cell && cell.bpc ? cell.bpc : fTop && fpC[c] && r > L.hdr ? fencePlateCode(t, fpC[c]) : '';\n      if (fcode) cls.push('bp');\n      var bd = fcode ? '' : cls.indexOf('bp') >= 0 ? bpDesc(t) : '';\n      h += '<td' + (cls.length ? ' class=\"' + cls.join(' ') + '\"' : '') + (style ? ' style=\"' + style + '\"' : '') + attr + '>' + (fcode ? '<span class=\"bpw\">' + bpIcon(fcode, fpC[c] || 'R') + '<span>' + esc(bpName(fcode).replace(/ (Left|Right)$/, '')) + (cell && cell.bpd ? '<small class=\"bpd\">' + esc(cell.bpd) + '</small>' : /^\\s*tran/i.test(t) ? '<small class=\"bpd\">transition post (step)</small>' : '') + '</span></span>' : bd ? '<span class=\"bpw\">' + bpIcon(t, bpC[c] || '') + '<span>' + esc(bpName(t)) + '<small class=\"bpd\">' + esc(bd.replace(/ · .*$/, '')) + '</small></span></span>' : (big ? measure(t) : esc(t))) + '</td>';\n",
+  "note": "plate codes read in full (End Offset, Inside Corner Centered) with their plate drawing"
+ },
+ {
+  "name": "sheet: plate note and list at the bottom",
+  "old": "  return h + '</table>' + (kinds && kinds.length ? '<div class=\"scrbelow\">' + screenDiagram(kinds) + '</div>' : '') + (cps.length ? '<div class=\"cpbelow\">' + cps.map(customDiagram).join('') + '</div>' : '');",
+  "new": "  var bpNote = (fenceTop(item) ? '<div class=\"bpnote\"><b>Top mount fence · weld-on base plates</b><span class=\"bpkey\">' + fencePlateSize(item) + ' plates for ' + esc(String(fenceLabel(item.sd, /^post wall:?$/i) || '2x2')) + ' posts, the same rules as top mount railings. <i>End</i> offset: the post sits at the outer end and the plate reaches in under the fence · <i>Mid</i> and corners centered (<i>Cor</i> turns right, <i>Incor</i> turns left) · <i>Open</i> no post on that side (the next opening’s post)</span>The Left post and Right post columns show which plate goes on each post.</div>' : '') + (WELD && isTop() && /^(CUT SHEET|POST SHEET)$/.test(sh.name) ? '<div class=\"bpnote\"><b>Top mount · weld-on base plates</b><span class=\"bpkey\">4x4 plates for 2x2 posts. Offset: the post sits at the outer end and the plate reaches in under the rail. Reverse offset: the plate sticks out past the end. End corners turn right with the run, inside corners turn left.</span>' + (sh.name === 'POST SHEET' ? 'Left and right ends are welded the same, and so are end corners and inside corners, so they’re listed together with the total quantity. The Cut sheet tab shows which plate goes on each rail end.' : 'The Left post and Right post columns show which base plate goes on each end of the rail.') + '</div>' : '');\n  return h + '</table>' + (plateRows ? '<table class=\"sheet bplist\">' + plateRows + '</table>' : '') + bpNote + (kinds && kinds.length ? '<div class=\"scrbelow\">' + screenDiagram(kinds) + '</div>' : '') + (cps.length ? '<div class=\"cpbelow\">' + cps.map(customDiagram).join('') + '</div>' : '');",
+  "note": "the Base plates list and the red plate note sit under the sheet"
+ },
+ {
+  "name": "layoutSvg #0",
+  "old": "function layoutSvg(u){\n",
+  "new": "function layoutSvg(u){\n  if (u._rot == null) u._rot = layWide(u);\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #1",
+  "old": "    if (j === 0 || !pts.length || pts[pts.length - 1].x !== x || pts[pts.length - 1].y !== y) pts.push({ x: x, y: y, code: run.l || '?', nx: nX, ny: nY, kind: 'end', j: j, side: 'l' });\n",
+  "new": "    if (j === 0 || !pts.length || pts[pts.length - 1].x !== x || pts[pts.length - 1].y !== y) pts.push({ x: x, y: y, code: run.l || '?', nx: nX, ny: nY, kind: 'end', j: j, side: 'l', h: h, inw: 1 });\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #2",
+  "old": "    pts.push({ x: x2, y: y2, code: run.r || '?', kind: t === null ? 'end' : (t === 0 ? 'joint' : 'corner'), nx: cnx, ny: cny, bad: j < last && wrongTurn(run, mnt), j: j, side: 'r', pair: t !== null && j < last });\n",
+  "new": "    pts.push({ x: x2, y: y2, h: h, inw: -1, code: run.r || '?', kind: t === null ? 'end' : (t === 0 ? 'joint' : 'corner'), nx: cnx, ny: cny, bad: j < last && wrongTurn(run, mnt), j: j, side: 'r', pair: t !== null && j < last });\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #3",
+  "old": "  pts.forEach(function(pt){ var r = sw * 2.2; boxes.push({ x0: pt.x - r, x1: pt.x + r, y0: pt.y - r, y1: pt.y + r }); });\n  var out = '', floatPosts = '', anyFloat = false, anyMid = false;\n",
+  "new": "  pts.forEach(function(pt){ var r = plateFor(u, pt) ? sw * 3.3 : sw * 2.2; boxes.push({ x0: pt.x - r, x1: pt.x + r, y0: pt.y - r, y1: pt.y + r }); });\n  var out = '', floatPosts = '', anyFloat = false, anyMid = false, anyPlate = false;\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #4",
+  "old": "      zMids.push({ x: px, y: py });\n",
+  "new": "      zMids.push({ x: px, y: py, h: sg.h });\n      // same size plate as the end and corner posts (they're all the same 4\" plate)\n      if (/^top/i.test(String(u.mount || ''))){ midPosts += plateSvg(px, py, sg.h, sw * 1.6 * 1.75, 'cen', 1, sw); anyPlate = true; }\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #5",
+  "old": "      boxes.push({ x0: px - sw * 1.6, x1: px + sw * 1.6, y0: py - sw * 1.6, y1: py + sw * 1.6 });\n",
+  "new": "      var mb = /^top/i.test(String(u.mount || '')) ? sw * 3.3 : sw * 1.6; boxes.push({ x0: px - mb, x1: px + mb, y0: py - mb, y1: py + mb });\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #6",
+  "old": "      zMids.forEach(function(m){ var q = T(m.x, m.y), rm = sw * 1.3; if (dd(q[0], q[1], best.x, best.y) > R + rm) return; ob.push({ x0: q[0] - rm * 1.4, x1: q[0] + rm * 1.4, y0: q[1] - rm * 1.4, y1: q[1] + rm * 1.4 });\n",
+  "new": "      zMids.forEach(function(m){ var q = T(m.x, m.y), rm = sw * 1.3; if (dd(q[0], q[1], best.x, best.y) > R + rm) return; ob.push({ x0: q[0] - rm * 1.4, x1: q[0] + rm * 1.4, y0: q[1] - rm * 1.4, y1: q[1] + rm * 1.4 });\n        if (/^top/i.test(String(u.mount || ''))) g += plateSvg(q[0], q[1], m.h, sw * 2 * 1.7, 'cen', 1, sw);\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #7",
+  "old": "        var q = T(pt.x, pt.y); if (dd(q[0], q[1], best.x, best.y) > R + r) return;\n",
+  "new": "        var q = T(pt.x, pt.y); if (dd(q[0], q[1], best.x, best.y) > R + r) return;\n        var bpk = plateFor(u, pt); if (bpk) g += plateSvg(q[0], q[1], pt.h, r * 1.7, bpk, pt.inw, sw);\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #8",
+  "old": "        var lp = bplace(cands, pt.code, fs * 0.95);\n        txt += '<text x=\"' + lp.x + '\" y=\"' + lp.y + '\" font-size=\"' + fs * 0.95 + '\" text-anchor=\"' + lp.a + '\" dominant-baseline=\"middle\" fill=\"var(--deep, var(--ink))\" font-weight=\"900\">' + esc(pt.code) + '</text>';\n",
+  "new": "        var bw = bpk ? PLATE_WORD[bpk] : pt.code, lp = bplace(cands, bw, fs * 0.95);\n        txt += '<text x=\"' + lp.x + '\" y=\"' + lp.y + '\" font-size=\"' + fs * 0.95 + '\" text-anchor=\"' + lp.a + '\" dominant-baseline=\"middle\" fill=\"var(--deep, var(--ink))\" font-weight=\"900\">' + esc(bw) + '</text>';\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #9",
+  "old": "    var lp = zHide(pt) ? null : place(cands, pt.code, fs * 0.85);\n",
+  "new": "    var bpk = plateFor(u, pt), word = bpk ? PLATE_WORD[bpk] : pt.code;\n    if (bpk){ posts += plateSvg(pt.x, pt.y, pt.h, r * 1.75, bpk, pt.inw, sw); anyPlate = true; }\n    var lp = zHide(pt) ? null : place(cands, word, fs * 0.85);\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #10",
+  "old": "    if (lp) posts += '<text x=\"' + lp.x + '\" y=\"' + lp.y + '\" font-size=\"' + fs * 0.85 + '\" text-anchor=\"' + lp.a + '\" dominant-baseline=\"middle\" fill=\"var(--deep, var(--ink))\" font-weight=\"800\"' + hitA + '>' + esc(pt.code) + '</text>';\n",
+  "new": "    if (lp) posts += '<text x=\"' + lp.x + '\" y=\"' + lp.y + '\" font-size=\"' + fs * 0.85 + '\" text-anchor=\"' + lp.a + '\" dominant-baseline=\"middle\" fill=\"var(--deep, var(--ink))\" font-weight=\"800\"' + hitA + '>' + esc(word) + '</text>';\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "layoutSvg #11",
+  "old": "  return out + '<div class=\"laykey\"><span><i class=\"k-end\"></i>End post</span><span><i class=\"k-cor\"></i>Corner</span><span><i class=\"k-jt\"></i>Joint</span>' + (anyMid ? '<span><i class=\"k-mid\"></i>Mid post</span>' : '') + (anyFloat ? '<span><i class=\"k-fl\"></i>Floating / float</span><span><i class=\"k-fp\"></i>Float post</span>' : '') + '</div>';\n",
+  "new": "  return out + '<div class=\"laykey\"><span><i class=\"k-end\"></i>End post</span><span><i class=\"k-cor\"></i>Corner</span><span><i class=\"k-jt\"></i>' + (u.unit === 'Fence' ? 'Mid post' : 'Joint') + '</span>' + (anyMid ? '<span><i class=\"k-mid\"></i>Mid post</span>' : '') + (anyFloat ? '<span><i class=\"k-fl\"></i>Floating / float</span><span><i class=\"k-fp\"></i>Float post</span>' : '') +\n    (anyPlate ? '<span>' + KEY_PLATE('off') + 'Offset · plate reaches in under the rail</span><span>' + KEY_PLATE('cen') + 'Centered</span><span>' + KEY_PLATE('rev') + 'Reverse offset · plate sticks out past the end</span>' : '') + '</div>';\n",
+  "note": "layouts: base plates under each post, turned with the rail; long way left to right"
+ },
+ {
+  "name": "bpIcon #0",
+  "old": "  var c = String(code || '').trim(), m = /^E-(Cen|Off|Rev)-(L|R)$/i.exec(c), mid = /^(Mid|Joint)-Cen$/i.test(c), cen = /-Cen$/i.test(c), cor = /^(EC|IC)-Cen$/i.exec(c);\n",
+  "new": "  var c = String(code || '').trim(), m = /^E-(Cen|Off|Rev)-(L|R)$/i.exec(c), mid = /^(Mid|Joint)-Cen$/i.test(c), cen = /-Cen$/i.test(c), cor = /^(EC|IC)-Cen$/i.exec(c) || (/^Cor-Cen$/i.test(c) ? [c, 'EC'] : /^Incor-Cen$/i.test(c) ? [c, 'IC'] : null);\n",
+  "note": "fence corners (Cor / Incor) and the weld colours"
+ },
+ {
+  "name": "bpIcon #1",
+  "old": "  rails.forEach(function(r){ h += r[0] === 'v' ? '<line x1=\"50\" y1=\"' + r[1] + '\" x2=\"50\" y2=\"' + r[2] + '\" stroke=\"#2F5D50\" stroke-width=\"8\"/>' : '<line x1=\"' + r[0] + '\" y1=\"32\" x2=\"' + r[1] + '\" y2=\"32\" stroke=\"#2F5D50\" stroke-width=\"8\"/>'; });\n",
+  "new": "  rails.forEach(function(r){ h += r[0] === 'v' ? '<line x1=\"50\" y1=\"' + r[1] + '\" x2=\"50\" y2=\"' + r[2] + '\" stroke=\"#16445F\" stroke-width=\"8\"/>' : '<line x1=\"' + r[0] + '\" y1=\"32\" x2=\"' + r[1] + '\" y2=\"32\" stroke=\"#16445F\" stroke-width=\"8\"/>'; });\n",
+  "note": "fence corners (Cor / Incor) and the weld colours"
+ },
+ {
+  "name": "catchUpCompleted #0",
+  "old": "  jobs.forEach(function(f){\n",
+  "new": "  // plus jobs an old Shop Cuts moved to Completed at Assembly, once they're welded here (the backend's completion time isn't the weld sign-off yet)\n  jobs.concat((doneJobs || []).filter(function(d){ var w = wLoad(d.id); return d.doneAt >= WELD_START && w.fin && d.doneAt !== w.fin.at; })).forEach(function(f){\n",
+  "note": "jobs an old Shop Cuts completed at Assembly"
+ },
+ {
+  "name": "asmOK #0",
+  "old": "function asmOK(){ return !!(cur.asm || cur.f.late || isPreview()); }\n",
+  "new": "function asmOK(){ return !!(cur.asm || cur.f.late || cur.f.direct || isPreview()); }\n",
+  "note": "straight-to-welding jobs need no assembly"
+ },
+ {
+  "name": "layOpen #0",
+  "old": "function layOpen(unit){ return cur.open[unit] == null ? (WELD && isTop()) : !!cur.open[unit]; }\n",
+  "new": "function layOpen(unit){ return !!cur.open[unit]; }\n",
+  "note": "layouts start closed; tap one to open it"
+ },
+ {
+  "name": "layoutRow #0",
+  "old": "  var h = '<tr class=\"unitbar\"><td colspan=\"' + ncols + '\"><button type=\"button\" class=\"laybtn\" data-unit=\"' + esc(unit) + '\" aria-expanded=\"' + on + '\"><span class=\"lb' + (on ? ' on' : '') + '\">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button></td></tr>';\n",
+  "new": "  var h = '<tr class=\"unitbar\"><td colspan=\"' + ncols + '\"><div class=\"ubrow\"><button type=\"button\" class=\"laybtn\" data-unit=\"' + esc(unit) + '\" aria-expanded=\"' + on + '\"><span class=\"lb' + (on ? ' on' : '') + '\">' + (on ? '✓' : '') + '</span>' + (u.label ? esc(u.label) : 'Unit ' + esc(unit) + ' layout') + '</button>' + (unit !== 'Fence' ? '<button type=\"button\" class=\"laybtn l3d\" data-u3d=\"' + esc(unit) + '\"><span class=\"lb3\">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';\n",
+  "note": "See it in 3D beside each layout"
+ },
+ {
+  "name": "readUnits #0",
+  "old": "    out[u].secs.push({ tag: String(tag), l: String(g(2)), r: String(g(3)), fl: g(4), fr: g(5), len: g(6), mids: g(9), al: g(17), ar: g(18), ns: String(g(19)) });\n",
+  "new": "    out[u].secs.push({ tag: String(tag), l: String(g(2)), r: String(g(3)), fl: g(4), fr: g(5), len: g(6), mids: g(9), al: g(17), ar: g(18), ns: String(g(19)), pl: String(g(15)), pr: String(g(16)) });\n",
+  "note": "the Plate L / Plate R columns for the layout plates"
+ },
+ {
+  "name": "syncNow #0",
+  "old": "    if (!WELD && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });\n",
+  "new": "    if (!WELD && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });\n    if (WELD && lsGet('weld-pk-dirty:' + id) && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ }).then(function(){ lsSet('weld-pk-dirty:' + id, null); });\n    if (WELD) lsSet('weld-pk-dirty:' + id, null);\n",
+  "note": "the pickets tick goes up to Dave's tablet"
+ },
+ {
+  "name": "sendComplete #0",
+  "old": "  if (!cur || !cur.w.fin) return;\n",
+  "new": "  if (!cur || !cur.w.fin) return;\n  if (cur.f.direct){ cur.w.direct = 1; cur.w.name = cur.f.name; saveW(); return directMove(cur.f, 'c', cur.w.fin.by, cur.w.fin.at); }\n",
+  "note": "straight-to-welding jobs move to Ready To Weld / Welded"
+ },
+ {
+  "name": "completedList #0",
+  "old": "  jobs.forEach(function(f){ ids[f.id] = 1; });\n",
+  "new": "  jobs.forEach(function(f){ if (!(WELD && wLoad(f.id).fin)) ids[f.id] = 1; });\n",
+  "note": "remakes, gates and straight-to-welding jobs in Completed"
+ },
+ {
+  "name": "completedList #1",
+  "old": "  (doneJobs || []).forEach(function(d){ if (d.doneAt >= cut && !ids[d.id] && !late[d.id]){ ids[d.id] = 1; out.push(d); } });\n",
+  "new": "  (doneJobs || []).forEach(function(d){ if (d.doneAt >= cut && !ids[d.id] && !late[d.id]){ ids[d.id] = 1; out.push(d); } });\n  if (WELD) rmGone.concat(rmCur).forEach(function(g){ var f = rmF(g, g.gone), w = wLoad(f.id); if (w.fin && w.fin.at >= cut && !ids[f.id]){ ids[f.id] = 1; out.push(Object.assign(f, { doneAt: w.fin.at, by: w.fin.by })); } });\n",
+  "note": "remakes, gates and straight-to-welding jobs in Completed"
+ },
+ {
+  "name": "completedList #2",
+  "old": "    if (ids[id] || late[id]) continue; var pp = lsGet(k); if (pp && pp.name && pp.fin && pp.fin.at >= cut){ ids[id] = 1; out.push({ id: id, name: pp.name, updated: 0, doneAt: pp.fin.at, by: pp.fin.by }); } } } catch (e) {}\n",
+  "new": "    if (ids[id] || late[id]) continue; var pp = lsGet(k); if (pp && pp.name && pp.fin && pp.fin.at >= cut){ ids[id] = 1; out.push({ id: id, name: pp.name, updated: 0, doneAt: pp.fin.at, by: pp.fin.by, direct: pp.direct || gSheet(pp) ? 1 : 0 }); } } } catch (e) {}\n  if (WELD) gatesDone.forEach(function(g){ if (g.doneAt >= cut && !ids[g.id]){ ids[g.id] = 1; out.push(gSheet(g) ? { id: g.id, name: g.name, updated: g.updated, doneAt: g.doneAt, by: g.by, direct: 1 } : { id: g.id, name: g.name, updated: g.updated, doneAt: g.doneAt, by: g.by, gate: 1 }); } });\n",
+  "note": "remakes, gates and straight-to-welding jobs in Completed"
+ },
+ {
+  "name": "pullW #0",
+  "old": "    wChecked[id] = 1; if (!r.prog) return;\n    var m = mergeProg(wLoad(id), decodeProg(JSON.parse(r.prog)));\n    wSave(id, m); writeWSum(id, m);\n",
+  "new": "    wChecked[id] = 1;\n    var mine = wLoad(id), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null, m = remote ? mergeProg(mine, remote) : mine;\n    if (remote){ wSave(id, m); writeWSum(id, m); }\n    // the weld tablet also sends up anything the backend is missing (a Welding complete or ticks whose save didn't get through),\n    // so every tablet, and Shop Cuts, sees the same thing\n    var sig = function(x){ return JSON.stringify([x.fin, x.finX || 0, x.done, x.un || {}]); };\n    if (WELD && (m.fin || Object.keys(m.done).length) && (!remote || sig(m) !== sig(remote)))\n      return api('progset', { id: wId(id), prog: JSON.stringify(encodeProg(m)) }).catch(function(){});\n",
+  "note": "weld sign-offs always reach the backend"
+ },
+ {
+  "name": "renderWeldList #0",
+  "old": "  var all = jobs.concat(lateJobs());\n  if (!all.length){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
+  "new": "  var all = jobs.concat(lateJobs(), rmItems(), directJobs()).filter(function(f){ return !wLoad(f.id).fin; });\n  if (!all.length && !pdfGates().length){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #1",
+  "old": "    return { f: f, s: s, ws: ws, asm: s.asm || (f.late ? { by: f.by, at: f.doneAt } : null), p: ws.n ? Math.min(1, (ws.d || 0) / ws.n) : 0 };\n",
+  "new": "    return { f: f, s: s, ws: ws, asm: s.asm || (f.direct ? { by: '', at: f.updated } : f.late ? { by: f.by, at: f.doneAt } : f.rmGone ? { by: '', at: f.rmGone } : null), p: ws.n ? Math.min(1, (ws.d || 0) / ws.n) : 0 };\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #2",
+  "old": "  var ready = info.filter(function(x){ return x.asm || x.ws.fin; }).sort(function(a, b){ var ra = prioRank(a.f.id), rb = prioRank(b.f.id); return ra !== rb ? (ra < rb ? -1 : 1) : (a.asm ? a.asm.at : 0) - (b.asm ? b.asm.at : 0); });\n  var shop = info.filter(function(x){ return !(x.asm || x.ws.fin); });\n  prioLive = prio.filter(function(id){ return ready.some(function(x){ return x.f.id === id && !x.ws.fin; }); });\n  shownW = ready.concat(shop).map(function(x){ return x.f; });\n",
+  "new": "  // Priority card first, the same jobs in the same order as on Dave's tablet (wherever they're at), then Ready to weld (longest waiting first), then the rest\n  var isReady = function(x){ return !!(x.asm || x.ws.fin); };\n  // Priority coming up: Dave's priority jobs that are still being cut or assembled, in his order, so Ian knows what's headed his way.\n  // Once assembled they move into Ready to weld, ahead of everything else, still in Dave's order.\n  var pri = info.filter(function(x){ return prioRank(x.f.id) < Infinity && !isReady(x); }).sort(function(a, b){ return prioRank(a.f.id) - prioRank(b.f.id); });\n  var ready = info.filter(function(x){ return isReady(x) && prioRank(x.f.id) < Infinity; }).sort(function(a, b){ return prioRank(a.f.id) - prioRank(b.f.id); })\n    // finished remakes next (Shop Cuts drops them from the priority list once they're done, but they're fixes to get on right away)\n    .concat(info.filter(function(x){ return isReady(x) && prioRank(x.f.id) === Infinity && x.f.remake; }).sort(function(a, b){ return a.asm.at - b.asm.at; }))\n    .concat(info.filter(function(x){ return isReady(x) && prioRank(x.f.id) === Infinity && !x.f.remake; }).sort(function(a, b){ return (a.asm ? a.asm.at : 0) - (b.asm ? b.asm.at : 0); }));\n  var shop = info.filter(function(x){ return !isReady(x) && prioRank(x.f.id) === Infinity; });\n  shownW = pri.concat(ready, shop).map(function(x){ return x.f; });\n  // a priority job is marked New on this tablet for a day after it first shows up (not on the very first load, when everything would be new)\n  var seen = lsGet('weld-pri-seen'), first = !seen, now = Date.now(), seenCh = first;\n  seen = seen || {};\n  info.forEach(function(x){ if (prioRank(x.f.id) < Infinity && !seen[x.f.id]){ seen[x.f.id] = first ? 1 : now; seenCh = true; } });\n  Object.keys(seen).forEach(function(id){ if (seen[id] > 1 && now - seen[id] > 30 * 864e5){ delete seen[id]; seenCh = true; } });\n  if (seenCh) lsSet('weld-pri-seen', seen);\n  var isNew = function(id){ return prioRank(id) < Infinity && seen[id] > 1 && now - seen[id] < 864e5; };\n  // the #number counts only priority jobs still on this list and not yet welded, so the next one moves up to #1\n  var prioLiveW = prio.filter(function(id){ return info.some(function(x){ return x.f.id === id && !x.ws.fin; }); });\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #3",
+  "old": "    var f = x.f, on = have.indexOf(f.id) >= 0, pr = isReady && !x.ws.fin ? prioNum(f.id) : Infinity, st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';\n",
+  "new": "    var f = x.f, on = have.indexOf(f.id) >= 0, pr = x.ws.fin ? Infinity : (prioLiveW.indexOf(f.id) < 0 ? Infinity : prioLiveW.indexOf(f.id)), st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #4",
+  "old": "    else st = 'Still in the shop · ' + jobStatus(x.s.total ? x.s : null) + (x.ws.d ? ' · ' + x.ws.d + ' welded' : '');\n",
+  "new": "    else st = 'Still in the shop · ' + jobStatus(x.s.total ? x.s : null) + (x.ws.d ? ' · ' + x.ws.d + ' welded' : '');\n    if (f.direct && !x.ws.fin) st = (x.ws.d ? '<span class=\"signoff\">' + x.ws.d + ' of ' + x.ws.n + ' welded</span>' : '<span class=\"signoff\">Straight to welding</span>') + ' · skips Fab · in since ' + day(f.updated);\n    if (f.remake && !x.ws.fin){ var rt = rmTicks(f.id); st = (isReady ? '<span class=\"signoff\">Ready to weld</span> · remake finished ' + day(f.rmGone) : 'Remake being cut · ' + (rt.tot ? rt.n + ' of ' + rt.tot + ' ticked' : 'not started')) + (f.remake.note ? ' · “' + esc(f.remake.note) + '”' : ''); }\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #5",
+  "old": "      '<span class=\"t\"><b>' + (pr < Infinity ? '<span class=\"pri\">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\\.xls[xm]$/i, '')) + '</b><span class=\"s\">' + st + (on ? ' · <span class=\"offline\">✓ on tablet</span>' : '') + '</span></span>' +\n      cntHtml(tag) + '</button>';\n",
+  "new": "      '<span class=\"t\"><b>' + (pr < Infinity ? '<span class=\"pri\">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\\.xls[xm]$/i, '')) + (isNew(f.id) ? '<span class=\"newtag\">New</span>' : '') + '</b><span class=\"s\">' + st + (on ? ' · <span class=\"offline\">✓ on tablet</span>' : '') + '</span></span>' +\n      (tag ? '<span class=\"cnts\"><span class=\"cnt' + (/^\\d/.test(tag) ? '' : ' warn') + '\">' + (/^(\\d+) (.+)$/.test(tag) ? '<b>' + tag.replace(/ .*/, '') + '</b>' + esc(tag.replace(/^\\d+ /, '')) : esc(tag)) + '</span>' +\n        (inf && inf.posts > 0 ? '<span class=\"cnt pcnt\" title=\"Posts getting a weld-on base plate or bracket\"><b>' + inf.posts + '</b>' + (inf.posts === 1 ? 'Post' : 'Posts') + '</span>' : '') + '</span>' : '') +\n      (isReady && !x.ws.fin ? '<span class=\"wdone\" data-weld=\"' + i + '\" role=\"button\" aria-label=\"Mark ' + esc(f.name.replace(/\\.xls[xm]$/i, '')) + ' welded\"><span class=\"box\"></span><small>Welded</small></span>' : '') + '</button>';\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #6",
+  "old": "  box.innerHTML = (ready.length ? '<div class=\"prcard wcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">' + SPARK + '</span>Ready to weld<span>· priority jobs first, then longest waiting</span></div>' + ready.map(function(x, i){ return card(x, i, true); }).join('') + '</div>'\n",
+  "new": "  var anyPriReady = ready.some(function(x){ return prioRank(x.f.id) < Infinity || x.f.remake; });\n  box.innerHTML = (pri.length ? '<div class=\"prcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">⚡</span>Priority coming up<span>· still in cutting or assembly, in the shop’s priority order</span></div>' + pri.map(function(x, i){ return card(x, i, false); }).join('') + '</div>' : '') +\n    (ready.length || pdfGates().length ? '<div class=\"prcard rcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">' + SPARK + '</span>Ready to weld<span>· ' + (anyPriReady ? 'priority and remakes first, then longest waiting' : 'longest waiting first') + '</span></div>' + ready.map(function(x, i){ return card(x, pri.length + i, true); }).join('') + gateCards() + '</div>'\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "renderWeldList #7",
+  "old": "    (shop.length ? '<div class=\"prrest\">Still in the shop · cutting and assembly</div>' + shop.map(function(x, i){ return card(x, ready.length + i, false); }).join('') : '') + done;\n",
+  "new": "    (shop.length ? '<div class=\"prrest\">Still in the shop · cutting and assembly</div>' + shop.map(function(x, i){ return card(x, pri.length + ready.length + i, false); }).join('') : '') + done;\n  weldNotices(pri, ready);\n",
+  "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
+ },
+ {
+  "name": "fencePosts #2",
+  "old": "    if (hasOther) put(c, len(g.p.other), { c: 1, b: 1, css: z }); });\n",
+  "new": "    if (hasOther) put(c, len(g.p.other), { c: 1, b: 1, css: z }); });\n  // Shop Welds, top mount fences: 3 · Welding lists the base plates by type, like Bracketing on a railing Post Sheet\n  // (ends offset with the plate reaching in under the fence; mids and corners centred; Cor turns right, Incor left)\n  if (WELD && /^top/i.test(String(fenceLabel(sd, /^mount:?$/i)).trim())){\n    var size = /3\\s*x\\s*3/i.test(String(fenceLabel(sd, /^post wall:?$/i))) ? '5x5' : '4x4', wn = { end: 0, mid: 0, rt: 0, lt: 0 };\n    posts.forEach(function(p){ var t = fenceKind(p.type); if (t === 'end') wn.end++; else if (t === 'mid') wn.mid++; else if (t === 'cor') wn.rt++; else if (t === 'incor') wn.lt++; });\n    var wl = [];\n    if (wn.end) wl.push(['E-Off-L', wn.end, size + ' plate · ' + (wn.end > 1 ? 'both ends of the fence, welded the same' : 'end of the fence'), 'Weld-on, offset: post at the outer end, plate reaches in under the fence']);\n    if (wn.mid) wl.push(['Mid-Cen', wn.mid, size + ' plate', 'Weld-on, centered']);\n    if (wn.rt + wn.lt) wl.push([wn.rt ? 'Cor-Cen' : 'Incor-Cen', wn.rt + wn.lt, size + ' plate · ' + (wn.rt && wn.lt ? 'corners turning right (Cor) and left (Incor), welded the same' : wn.rt ? 'corners turning right' : 'corners turning left'), 'Weld-on, centered']);\n    if (wl.length){\n      R++;\n      R++; put(1, '3 · Welding');\n      var HD = 'background:#DCE4EC;box-shadow:0 2px 0 #C3CFDB;font-size:16px;';   // looks like the column-heading rows above\n      R++; ['Base plate', 'Qty', '', 'How it’s welded'].forEach(function(t, i){ put(i + 1, t, { c: 1, css: HD }); }); fake.merges.push({ r1: R, r2: R, c1: 4, c2: N });\n      wl.forEach(function(w, i){ R++; var z = i % 2 ? YEL : ''; put(1, w[0], { b: 1, css: z + 'font-size:24px;', bpc: w[0], bpd: w[2] }); put(2, String(w[1]), { c: 1, b: 1, css: z + 'font-size:26px;height:76px;' }); put(3, '', { css: z }); put(4, w[3], { css: z + 'font-size:20px;font-weight:700;' }); fake.merges.push({ r1: R, r2: R, c1: 4, c2: N }); });\n    }\n  }\n",
+  "note": "top mount fences: 3 · Welding lists the base plates by type"
+ },
+ {
+  "name": "openJob #0",
+  "old": "      rememberInfo(f, book);\n",
+  "new": "      if (!f.remake) rememberInfo(f, book);\n",
+  "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
+ },
+ {
+  "name": "openJob #1",
+  "old": "        if (f.remake){ items = items.filter(function(it){ return it.sh.name === 'CUT SHEET'; }); items.forEach(function(it){ remakeTrim(it.L, f.remake.tags); }); }\n",
+  "new": "        if (f.remake){ items = items.filter(function(it){ return it.sh.name === 'CUT SHEET'; }); items.forEach(function(it){ remakeTrim(it.L, f.remake.tags || []); }); }\n",
+  "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
+ },
+ {
+  "name": "openJob #2",
+  "old": "          cur.units = readUnits(sd); cur.block = readBlock(sd); cur.mount = cellVal(sd, 7, 2); cur.post = cellVal(sd, 10, 2);\n",
+  "new": "          var fu = /fence/i.test(String(cellVal(sd, 1, 1) || '')) ? readFenceUnits(sd) : null;\n          cur.units = fu || readUnits(sd); cur.block = readBlock(sd); cur.mount = cellVal(sd, 7, 2); cur.post = cellVal(sd, 10, 2);\n",
+  "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
+ },
+ {
+  "name": "openJob #4",
+  "old": "    if (local && local.updated >= f.updated) return show(local.b64);\n",
+  "new": "    if (local && local.updated >= f.updated && !f.remake) return show(local.b64);\n",
+  "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
+ },
+ {
+  "name": "openJob #5",
+  "old": "    return apiNew('fabopen2', 'fabopen', { id: fid }).then(function(r){\n      filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });\n",
+  "new": "    return jobFetch(f, fid).then(function(r){\n      filePut({ id: fid, name: f.remake ? f.remake.name : f.name, updated: f.remake ? (local && local.updated) || 0 : f.updated, b64: r.b64 });\n",
+  "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
+ },
+ {
+  "name": "prefetch #0",
+  "old": "  if (prefetching) return; prefetching = true;\n  var todo = jobs.concat(lateJobs());\n",
+  "new": "  if (prefetching){ prefetchAgain = true; return; } prefetching = true;\n  var todo = jobs.concat(lateJobs(), WELD ? directJobs() : []);\n",
+  "note": "straight-to-welding jobs get their counts too"
+ },
+ {
+  "name": "prefetch #1",
+  "old": "    var f = todo.shift(); if (!f){ prefetching = false; return; }\n",
+  "new": "    var f = todo.shift(); if (!f){ prefetching = false; if (prefetchAgain){ prefetchAgain = false; prefetch(); } return; }\n",
+  "note": "straight-to-welding jobs get their counts too"
+ },
+ {
+  "name": "loadList #0",
+  "old": "function loadList(){\n",
+  "new": "function loadList(){\n  if (WELD){ loadGates(); loadRemakes(); }\n",
+  "note": "gate drawings and remakes load with the list"
+ },
+ {
+  "name": "pullAll #3",
+  "old": "  }).concat(lateCand().map(function(f){ return pullW(f.id).catch(function(){}); }), !mgrOn ? [] : mgrDone().map(function(d){\n",
+  "new": "  }).concat(lateCand().map(function(f){ return pullW(f.id).catch(function(){}); }),\n    // completed jobs this weld tablet signed off: make sure the backend has the Welding complete (checked once each)\n    !WELD ? [] : (doneJobs || []).filter(function(d){ return d.doneAt >= WELD_START && wLoad(d.id).fin && !lsGet('weld-wok:' + d.id); }).map(function(d){\n      return pullW(d.id).then(function(){ lsSet('weld-wok:' + d.id, 1); }).catch(function(){});\n    }), !mgrOn ? [] : mgrDone().map(function(d){\n",
+  "note": "completed jobs this tablet welded: the backend gets the sign-off"
+ },
+ {
+  "name": "renderList #0",
+  "old": "      return '<button type=\"button\" class=\"job done fin-job\" data-d=\"' + k + '\" data-name=\"' + esc(f.name.toLowerCase()) + '\"><span class=\"ring donering\" aria-hidden=\"true\">✓</span><span class=\"t\"><b>' + esc(f.name.replace(/\\.xls[xm]$/i, '')) + '</b>' +\n        '<span class=\"s\"><span class=\"fin-tag\">✓ Completed · ' + (f.by ? esc(f.by) + ' · ' : '') + esc(new Date(f.doneAt).toLocaleDateString([], { month: 'short', day: 'numeric' })) + '</span>' + (on ? ' · <span class=\"offline\">✓ on tablet</span>' : '') + '</span></span></button>';\n",
+  "new": "      return '<button type=\"button\" class=\"job done fin-job\" data-d=\"' + k + '\" data-name=\"' + esc(f.name.toLowerCase()) + '\"><span class=\"ring donering\" aria-hidden=\"true\">✓</span><span class=\"t\"><b>' + esc(f.name.replace(/\\.(xls[xm]|pdf)$/i, '')) + '</b>' +\n        '<span class=\"s\"><span class=\"fin-tag\">✓ ' + (f.gate ? 'Welded · gate drawing · ' : f.direct ? 'Welded · straight to welding · ' : f.remake ? 'Welded · ' : 'Completed · ') + (f.by ? esc(f.by) + ' · ' : '') + esc(new Date(f.doneAt).toLocaleDateString([], { month: 'short', day: 'numeric' })) + '</span>' + (on ? ' · <span class=\"offline\">✓ on tablet</span>' : '') + '</span></span></button>';\n",
+  "note": "Completed says gate drawing / straight to welding / remake"
+ },
+ {
+  "name": "prefetch: posts count too",
+  "old": "info.lv === 3 && (lsGet(SUM + f.id) || {}).total",
+  "new": "info.lv === 3 && (!WELD || info.posts != null) && (lsGet(SUM + f.id) || {}).total",
+  "note": "the weld tablet re-reads a job once to count its Posts"
+ },
+ {
+  "name": "loadList: keep straight-to-welding files",
+  "old": "jobs.concat(completedList(), lateCand(), holdJobs, pdfJobs).forEach",
+  "new": "jobs.concat(completedList(), lateCand(), holdJobs, pdfJobs, WELD ? directJobs() : []).forEach",
+  "note": ""
+ },
+ {
+  "name": "rememberInfo: Posts count",
+  "old": "  return Promise.resolve(railLabel(book)).then(function(label){\n    lsSet('shop-info:' + f.id, { u: f.updated, label: label, lv: 3 });",
+  "new": "  return Promise.all([railLabel(book), WELD ? weldPostCount(book) : 0]).then(function(a){\n    var label = a[0];\n    lsSet('shop-info:' + f.id, { u: f.updated, label: label, lv: 3, posts: a[1] });",
+  "note": "how many posts get a weld-on plate or bracket, for the job card"
+ },
+ {
+  "name": "prefetch flag",
+  "old": "var prefetching = false;\n",
+  "new": "var prefetching = false, prefetchAgain = false;\n",
+  "note": ""
+ },
+ {
+  "name": "job list taps",
+  "old": "el('jobs').addEventListener('click', function(e){ ",
+  "new": "el('jobs').addEventListener('click', function(e){ var gw = e.target.closest('[data-gweld]'); if (gw){ e.preventDefault(); return weldAsk(gates[+gw.getAttribute('data-gweld')], gateSign); } var gj = e.target.closest('[data-g]'); if (gj) return openGate(gates[+gj.getAttribute('data-g')], false); var gd = e.target.closest('[data-d]'); if (gd && shownDone[+gd.getAttribute('data-d')] && shownDone[+gd.getAttribute('data-d')].gate) return openGate(shownDone[+gd.getAttribute('data-d')], true); var wd = e.target.closest('[data-weld]'); if (wd){ e.preventDefault(); return weldAsk(shownW[+wd.getAttribute('data-weld')]); } ",
+  "note": "gate drawings, and Welded right on the job card"
+ },
+ {
+  "name": "sheet taps: pickets",
+  "old": "  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
+  "new": "  var pkt = e.target.closest('[data-pkt]');\n  if (pkt && WELD){\n    var on = pkt.getAttribute('data-pkt') === '1';\n    return confirmBox(on ? 'Mark the pickets for ' + cur.f.name.replace(/\\.xls[xm]$/i, '') + ' as cut? Dave’s tablet will show Pickets Cut: YES.' : 'Mark the pickets as NOT cut? Dave’s tablet will show Pickets Cut: NO.', function(){\n      setTick(PK_KEY, on); lsSet('weld-pk-dirty:' + cur.f.id, 1); saveProg(); var yp = window.scrollY; renderCur(); window.scrollTo(0, yp);\n    });\n  }\n  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
+  "note": "Ian can check off Pickets cut (shared with Dave\\u2019s tablet)"
+ },
+ {
+  "name": "sheet taps: 3D",
+  "old": "  var lb = e.target.closest('.laybtn');\n  if (lb){",
+  "new": "  var b3 = e.target.closest('[data-u3d]'); if (b3) return open3d(b3.getAttribute('data-u3d'));\n  var lb = e.target.closest('.laybtn');\n  if (lb){",
+  "note": "See it in 3D"
+ },
+ {
+  "name": "undo welded: straight-to-welding",
+  "old": "if (k === 'wld'){ cur.w.fin = null; cur.w.finX = Date.now(); saveW(); renderCur(); unComplete(cur.f.id); }",
+  "new": "if (k === 'wld'){ cur.w.fin = null; cur.w.finX = Date.now(); saveW(); renderCur(); if (cur.f.direct) directMove(cur.f, 'u'); else unComplete(cur.f.id); }",
+  "note": ""
+ },
+ {
+  "name": "start: header",
+  "old": "  document.querySelector('.hello p').textContent = 'Pick a job. Tick each rail when it’s welded.';\n  el('logo').innerHTML = '<svg width=\"52\" height=\"52\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">' + WELD_ICON + '</svg>';\n",
+  "new": "  document.querySelector('.hello p').textContent = 'Tap Welded when a job’s all welded. Tap the job itself to see its sheets.';\n",
+  "note": "the Ridgeway logo stays; the welder\\u2019s line under the title"
+ },
+ {
+  "name": "weld switch",
+  "old": "var WELD = /*__WELD__*/false;",
+  "new": "var WELD = true;",
+  "note": "build the welder\\u2019s app"
+ },
+ {
+  "name": "shopSheets: Pickets tab",
+  "old": "function shopSheets(book){\n",
+  "new": "// Shop Welds: fence jobs get a Pickets tab after the cut sheet (built from the cut sheet; view only)\nfunction shopSheets(book){\n  return shopSheetsCuts(book).then(function(list){\n    if (!WELD) return list;\n    var ci = -1; list.forEach(function(it, i){ if (it.sh.name === 'CUT SHEET') ci = i; });\n    var pk = ci >= 0 && !list.some(function(it){ return it.pickets; }) ? fencePicketsTab(book, list[ci]) : null; if (pk){ pk.pickets = 1; list.splice(ci + 1, 0, pk); }\n    return list;\n  });\n}\nfunction shopSheetsCuts(book){\n",
+  "note": ""
+ },
+ {
+  "name": "weld card: count bubbles",
+  "old": "(tag ? '<span class=\"cnts\"><span class=\"cnt' + (/^\\d/.test(tag) ? '' : ' warn') + '\">' + (/^(\\d+) (.+)$/.test(tag) ? '<b>' + tag.replace(/ .*/, '') + '</b>' + esc(tag.replace(/^\\d+ /, '')) : esc(tag)) + '</span>'",
+  "new": "(tag ? '<span class=\"cnts\">' + cntHtml(tag)",
+  "note": "mech screen jobs show Posts and Channels as two bubbles, like Shop Cuts"
+ },
+ {
+  "name": "welders: Ian and Chris",
+  "old": "WELD_CREW = ['Ian'], CREW",
+  "new": "WELD_CREW = ['Ian', 'Chris'], CREW",
+  "note": "both welders on the sign-off buttons"
+ },
+ {
+  "name": "screen-only jobs: no empty Cuts tab",
+  "old": "function cutsGone(it){ return !WELD && it && it.sh.name === 'CUT SHEET'",
+  "new": "function cutsGone(it){ return it && it.sh.name === 'CUT SHEET'",
+  "note": "a job that is only privacy screens hides its empty Cuts tab, like Shop Cuts"
+ }
+]

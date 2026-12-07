@@ -1,0 +1,120 @@
+/* Shop Welds: styles only the welder's tablet uses (added after Shop Cuts' own styles) */
+.rcard{background:#EEF6EC;border-color:#2E6B2A;margin-top:6px}
+.rcard .prhead{color:#1F4D1C}
+.rcard .prhead span:not(.prflame){color:#2E6B2A}
+.job .wdone{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;margin-left:6px;padding:4px 6px;border-radius:14px;cursor:pointer}
+.job .wdone .box{width:62px;height:62px;border-radius:16px;border:4px solid #2E6B2A;background:#fff}
+.job .wdone small{font-size:15px;font-weight:900;color:#2E6B2A}
+.modal.wask .box2{max-width:620px}
+.modal.wask #modalText b.big{display:block;font-size:28px;margin-bottom:4px}
+.modal.wask .wjob{display:block;font-size:22px;font-weight:900;color:var(--deep);margin-bottom:12px}
+.modal.wask .wnames{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.gopen{text-align:center;margin:26px 0 0}
+.gopen .btn{background:var(--chip2);color:var(--muted);font-size:16px;min-height:48px}
+.gstat{flex-shrink:0;min-width:84px;padding:6px 14px;border-radius:16px;background:var(--tint2);color:var(--deep);text-align:center;line-height:1.1}
+.gstat span{display:block;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.gstat b{display:block;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+.gcard{background:var(--card);border-radius:20px;padding:12px;box-shadow:0 2px 0 var(--line)}
+.ghead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 6px 10px}
+.ghead b{font-size:20px;font-weight:900}
+#gHint{display:block;min-height:1.5em;padding:8px 6px 2px;color:var(--muted);font-weight:700;font-size:16px}
+.gstage{position:relative;border-radius:14px;overflow:hidden;background:#23262A;line-height:0}
+#gCanvas{display:block;width:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;background:rgba(35,38,42,.82);color:#FFFDF9;text-align:center;line-height:1.3}
+.gres .gscore{font-size:64px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.gres .ggrade{font-size:24px;font-weight:900}
+.gres .gparts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:16px;font-weight:700;opacity:.9}
+.gres .gnew{font-size:18px;font-weight:900;color:#FFC46B}
+.gres .btn{margin-top:8px;min-width:200px}
+.gres{overflow-y:auto;justify-content:safe center}
+.gboard{list-style:none;margin:4px 0;padding:0;width:min(420px,100%);font-size:18px;line-height:1.3}
+.gboard li{display:flex;gap:12px;padding:3px 12px;border-radius:8px;font-weight:700}
+.gboard li span{width:26px;text-align:right;opacity:.7}
+.gboard li b{flex:1;text-align:left;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gboard li i{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}
+.gboard li.me{background:#FFC46B;color:#2A2622}
+.gnames{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;max-width:640px}
+.gnames .btn{min-width:0;margin-top:0;min-height:46px}
+.gnames input{min-height:46px;border-radius:14px;border:0;padding:0 14px;font-size:17px;font-weight:700;width:150px;background:#FFFDF9;color:#2A2622}
+.gnames .ghost{color:#FFFDF9}
+.ghead{align-items:center}
+.ghead .btn{min-height:40px;font-size:15px;padding:0 14px}
+.gwho{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:17px;font-weight:800}
+.gwho .btn{min-width:0;margin-top:0;min-height:44px}
+.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:100%;max-width:900px}
+.gtile{border:0;border-radius:12px;padding:8px 10px;background:rgba(255,253,249,.12);color:#FFFDF9;text-align:left;line-height:1.25;display:grid;grid-template-columns:auto 1fr;column-gap:8px}
+.gtile b{grid-row:span 2;font-size:26px;font-weight:900;align-self:center;min-width:26px;text-align:center}
+.gtile span{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtile i{font-style:normal;font-size:14px;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtile.day{background:#FFC46B;color:#2A2622}
+.gpace{display:flex;align-items:center;gap:12px;padding:12px 6px 4px;font-size:14px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.gbar{position:relative;flex:1;height:18px;border-radius:9px;background:var(--chip2)}
+.gzone{position:absolute;left:45%;width:10%;top:0;bottom:0;background:var(--done);border-left:2px solid var(--doneink);border-right:2px solid var(--doneink)}
+.gneedle{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);left:0}
+table.bplist{width:100%;min-width:0;margin-top:8px}
+table.bplist td{white-space:normal}
+table.bplist td{padding:10px 12px;border-bottom:1px solid var(--line)}
+table.bplist td.chk.ro{width:56px}
+@media (max-width:640px){.job .wdone{flex-direction:row;gap:8px;margin-left:auto;padding:2px}.job .wdone .box{width:52px;height:52px;border-radius:14px}.job .wdone small{font-size:15px}table.bplist{font-size:16px}table.sheet.bplist td.bp{font-size:18px!important;line-height:1.2;box-shadow:inset 0 0 0 2px #E8590C}table.bplist td.num{font-size:22px;font-weight:900;text-align:center}table.bplist tr.subhdr td{font-size:13px}table.bplist td{padding:8px 6px}table.bplist tr td:nth-child(4){display:none}table.bplist svg.bpi{width:56px;height:36px}table.bplist .bpw{gap:8px}table.sheet.bplist td.bp small.bpd{white-space:normal;font-size:12px}table.sheet.bplist td.bp .bpw{display:flex}}
+.gring{color:var(--deep)}
+.gtools{display:flex;align-items:center;gap:8px;padding:6px 0 2px}
+.gtools .btn{flex:0 0 auto;min-width:56px;min-height:44px;margin:0;font-size:20px}
+.gtools .btn[data-gz="fit"]{font-size:15px}
+.gtools span{min-width:54px;text-align:center;font-weight:800;color:var(--muted)}
+.gpages{overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 0 120px}
+.gpage{background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 0 12px;display:inline-block;min-width:100%;overflow:hidden}
+.gpage canvas{display:block}
+.gfin{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
+.gfin .gsign{min-width:260px;min-height:60px;font-size:20px;gap:12px}
+.gfin .gsign .box{width:30px;height:30px;border-radius:8px;border:3px solid currentColor;background:transparent}
+.gdone{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+.gdone .btn{flex:0 0 auto;min-width:110px;margin:0}
+.newtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#E8590C;color:#fff;font-size:13px;font-weight:900;vertical-align:middle;letter-spacing:.02em}
+table.sheet.laytab{margin-bottom:10px}
+.weldnote{position:fixed;left:0;right:0;top:0;z-index:70;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;cursor:pointer;pointer-events:none}
+.weldnote .wn-in{pointer-events:auto}
+.weldnote .wn-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;background:#E8590C;color:#fff;border-radius:20px;padding:16px 18px 16px 22px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:wnIn .35s ease-out}
+.weldnote .wn-t{flex:1;display:flex;flex-direction:column;gap:4px;font-size:21px;font-weight:800;line-height:1.25}
+.weldnote .wn-t b{font-size:15px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.weldnote .wn-ok{flex:0 0 auto;min-height:56px;min-width:120px;border:0;border-radius:14px;background:#fff;color:#8A3205;font-size:19px;font-weight:900}
+@keyframes wnIn{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:640px){.weldnote .wn-in{flex-direction:column;align-items:stretch}.weldnote .wn-t{font-size:18px}}
+.pushbtn{margin-right:8px;background:#FFF3E6;border-color:#E8590C;color:#8A3205;font-weight:900}
+.pushbtn.on{background:#EEF6EC;border-color:#2E6B2A;color:#1F4D1C}
+@media (max-width:640px){.pushbtn{font-size:14px;padding-left:10px;padding-right:10px}}
+.cnts{display:flex;flex-direction:row;align-items:stretch;gap:8px;flex-shrink:0}
+.cnt.pcnt{background:#FFF0E3;color:#8A3205}
+@media (max-width:640px){.cnts{flex-direction:row;flex-wrap:wrap;margin-left:56px}.cnts .cnt{margin-left:0}}
+.pkban{display:flex;align-items:center;gap:16px;border-radius:16px;padding:14px 18px;background:#9C0006;color:#fff}
+.pkban.yes{background:var(--doneink, #2E6B2A)}
+.pkban .pki{font-size:40px;font-weight:900;line-height:1;width:44px;text-align:center}
+.pkban b{display:block;font-size:24px;font-weight:900;letter-spacing:.01em}
+.pkban small{display:block;font-size:15px;font-weight:700;opacity:.85}
+table.sheet td.pkno2{background:#9C0006!important;color:#fff!important;font-size:26px!important}
+table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!important;font-size:26px!important}
+.pkwrap{margin:12px 0}
+.pkban{width:100%;border:0;text-align:left;font:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.pkban:active{transform:translateY(2px);box-shadow:none}
+.pkban .pkbox{flex:0 0 auto;width:52px;height:52px;border-radius:12px;border:4px solid #fff;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;line-height:1}
+.pkban .pkbox.on{background:#fff;color:var(--doneink, #2E6B2A)}
+.pkban .pkt{flex:1;min-width:0}
+.pkban .pkgo{flex:0 0 auto;background:#fff;color:#9C0006;border-radius:12px;padding:12px 18px;font-size:18px;font-weight:900;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.pkban.yes .pkgo{background:rgba(255,255,255,.18);color:#fff;box-shadow:none;font-size:15px;padding:8px 14px}
+@media (max-width:640px){.pkban .pkgo{padding:10px 12px;font-size:15px}.pkban b{font-size:19px}}
+.cpwrap{background:#fff;border:1px solid #D3DCE5;border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.cphead{font-weight:800;font-size:18px;margin-bottom:6px}
+.cphead small{display:block;font-weight:500;font-size:13px;color:#6B7C8A;margin-top:2px}
+.cprail{margin-top:10px}
+.cprail>b{display:block;font-size:15px;color:#16445F;margin-bottom:2px}
+.cpsvg{width:100%;height:auto;display:block;margin:0 auto;font-family:var(--font)}
+#w3d{position:fixed;inset:0;z-index:200;background:#EDF1F5}
+#w3d iframe{width:100%;height:100%;border:0;display:block}
+body.w3dopen{overflow:hidden}
+.ubrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.laybtn.l3d{min-height:48px;padding:0 20px 0 8px;gap:10px;background:var(--deep);color:#fff;border-radius:14px;box-shadow:0 3px 0 #0E2A3B;font-size:18px}
+.laybtn.l3d:active{transform:translateY(2px);box-shadow:0 1px 0 #0E2A3B}
+.laybtn .lb3{min-width:36px;height:34px;padding:0 6px;border-radius:9px;background:#fff;color:var(--deep);display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;letter-spacing:.02em}
+/* the weld tablet has Alerts beside Small Parts and Refresh: a smaller title on phones */
+@media (max-width:560px){.brand.top{gap:8px}.brand.top .eyebrow{display:none}.brand.top .btn{padding:8px 10px;font-size:13px;min-height:0;min-width:0}.brand.top b{font-size:13px}}
+/* phones: the weld header has one more button (Alerts), so the buttons drop to a row of their own under the title */
+@media (max-width:600px){.brand.top{flex-wrap:wrap!important;row-gap:8px}.brand.top>span[style*="flex:1"]{flex:1 0 100%!important;height:0}}

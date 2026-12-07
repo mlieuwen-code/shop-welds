@@ -1,0 +1,28 @@
+<!--pushBtn-->
+      <button type="button" class="btn pushbtn" id="pushBtn" hidden></button>
+<!--gopen-->
+    <div class="gopen"><button type="button" class="btn" id="gOpen"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="currentColor"/></svg>Steady Hand · break game</button></div>
+<!--game-->
+
+  <section id="game" hidden>
+    <div class="apphead"><button type="button" class="round" id="gBack" aria-label="Back to the job list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="ttl"><div class="eyebrow">Break game</div><h2>Steady Hand</h2></div>
+      <div class="gstat"><span>Total</span><b id="gTotal">0</b></div><div class="gstat"><span>Best</span><b id="gBest">–</b></div></div>
+    <div class="gcard">
+      <div class="ghead"><b id="gJoint"></b><span id="gHint"></span><span style="flex:1"></span><button type="button" class="btn" id="gBoard">Leaderboard</button></div>
+      <div class="gstage"><canvas id="gCanvas"></canvas><div class="gres" id="gRes" hidden></div></div>
+      <div class="gpace" aria-hidden="true"><span>Too slow</span><div class="gbar"><i class="gzone"></i><i class="gneedle" id="gNeedle"></i></div><span>Too fast</span></div>
+    </div>
+  </section>
+<!--gate-->
+  <section id="gate" hidden>
+    <div class="jobtop">
+    <div class="apphead">
+      <button type="button" class="round" id="gback" aria-label="Back to the job list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="ttl"><div class="eyebrow" id="gateSub"></div><h2 id="gateName"></h2></div>
+    </div>
+    <div class="gtools" id="gateTools"><button type="button" class="btn" data-gz="out" aria-label="Zoom out">−</button><span id="gateZ">100%</span><button type="button" class="btn" data-gz="in" aria-label="Zoom in">+</button><button type="button" class="btn" data-gz="fit">Fit</button></div>
+    </div>
+    <div class="gpages" id="gatePages"></div>
+    <div class="gfin" id="gateFin"></div>
+  </section>
