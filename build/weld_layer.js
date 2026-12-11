@@ -291,28 +291,6 @@ function weldSign(f, name){
     return api('progset', { id: wId(f.id), prog: JSON.stringify(encodeProg(m)) });
   }).catch(function(){}).then(function(){ if (!f.direct) catchUpCompleted(); });
 }
-// ---------- See it in 3D (beside each unit's layout) ----------
-// The Railing 3D Builder from Rail Measure (3d/index.html, made by tools/make3d.py) opens full screen over the job.
-// It gets this job's cut sheet straight from the tablet (nothing is uploaded) and starts on the unit tapped. Read only.
-function open3d(unit){
-  if (!cur || !cur.f) return;
-  var fid = cur.f.src || cur.f.id, name = cur.f.name;
-  var ov = document.createElement('div'); ov.id = 'w3d';
-  ov.innerHTML = '<iframe src="3d/?embed=1" title="Unit ' + esc(unit) + ' in 3D" allow="fullscreen"></iframe>';
-  document.body.appendChild(ov); document.body.classList.add('w3dopen');
-  var bytes = fileGet(fid).then(function(x){ return x && x.b64 ? x.b64 : jobFetch(cur.f, fid).then(function(r){ return r.b64; }); });
-  var onMsg = function(e){
-    if (e.origin !== location.origin || !e.data) return;
-    if (e.data.type === 'sw3d-ready') bytes.then(function(b64){
-      var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      var fr = ov.querySelector('iframe'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'sw3d', buf: u8.buffer, name: name, unit: unit }, location.origin, [u8.buffer]);
-    }).catch(function(){ close3d(); msg('Couldn’t load this job for the 3D view. Check the internet and try again.'); });
-    if (e.data.type === 'sw3d-close') close3d();
-  };
-  function close3d(){ window.removeEventListener('message', onMsg); ov.remove(); document.body.classList.remove('w3dopen'); }
-  window.addEventListener('message', onMsg);
-}
-function jobFetch(f, fid){ return f.direct ? api('weldopen', { id: fid || f.id }) : apiNew('fabopen2', 'fabopen', { id: fid || f.id }); }
 // ---------- gate shop drawings (PDFs in Railings / Ready To Weld; Welded moves them to Ready To Weld / Welded) ----------
 var gates = lsGet('weld-gates') || [], gatesDone = lsGet('weld-gates-done') || [], gateBusy = false, curGate = null, gateZoom = 1, gateDoc = null;
 var GPEND = 'weld-gate-pending';

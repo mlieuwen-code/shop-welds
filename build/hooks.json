@@ -163,9 +163,9 @@
  },
  {
   "name": "layoutRow #0",
-  "old": "  var h = '<tr class=\"unitbar\"><td colspan=\"' + ncols + '\"><button type=\"button\" class=\"laybtn\" data-unit=\"' + esc(unit) + '\" aria-expanded=\"' + on + '\"><span class=\"lb' + (on ? ' on' : '') + '\">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button></td></tr>';\n",
+  "old": "  var h = '<tr class=\"unitbar\"><td colspan=\"' + ncols + '\"><div class=\"ubrow\"><button type=\"button\" class=\"laybtn\" data-unit=\"' + esc(unit) + '\" aria-expanded=\"' + on + '\"><span class=\"lb' + (on ? ' on' : '') + '\">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button>' + (unit !== 'Fence' ? '<button type=\"button\" class=\"laybtn l3d\" data-u3d=\"' + esc(unit) + '\"><span class=\"lb3\">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';\n",
   "new": "  var h = '<tr class=\"unitbar\"><td colspan=\"' + ncols + '\"><div class=\"ubrow\"><button type=\"button\" class=\"laybtn\" data-unit=\"' + esc(unit) + '\" aria-expanded=\"' + on + '\"><span class=\"lb' + (on ? ' on' : '') + '\">' + (on ? '✓' : '') + '</span>' + (u.label ? esc(u.label) : 'Unit ' + esc(unit) + ' layout') + '</button>' + (unit !== 'Fence' ? '<button type=\"button\" class=\"laybtn l3d\" data-u3d=\"' + esc(unit) + '\"><span class=\"lb3\">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';\n",
-  "note": "See it in 3D beside each layout"
+  "note": "labelled layouts (the 3D button is in Shop Cuts now)"
  },
  {
   "name": "readUnits #0",
@@ -289,7 +289,7 @@
  },
  {
   "name": "openJob #5",
-  "old": "    return apiNew('fabopen2', 'fabopen', { id: fid }).then(function(r){\n      filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });\n",
+  "old": "    return jobFetch(f, fid).then(function(r){\n      filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });\n",
   "new": "    return jobFetch(f, fid).then(function(r){\n      filePut({ id: fid, name: f.remake ? f.remake.name : f.name, updated: f.remake ? (local && local.updated) || 0 : f.updated, b64: r.b64 });\n",
   "note": "fence layouts, remakes and straight-to-welding files open on the weld tablet"
  },
@@ -358,12 +358,6 @@
   "old": "  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
   "new": "  var pkt = e.target.closest('[data-pkt]');\n  if (pkt && WELD){\n    var on = pkt.getAttribute('data-pkt') === '1';\n    return confirmBox(on ? 'Mark the pickets for ' + cur.f.name.replace(/\\.xls[xm]$/i, '') + ' as cut? Dave’s tablet will show Pickets Cut: YES.' : 'Mark the pickets as NOT cut? Dave’s tablet will show Pickets Cut: NO.', function(){\n      setTick(PK_KEY, on); lsSet('weld-pk-dirty:' + cur.f.id, 1); saveProg(); var yp = window.scrollY; renderCur(); window.scrollTo(0, yp);\n    });\n  }\n  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
   "note": "Ian can check off Pickets cut (shared with Dave\\u2019s tablet)"
- },
- {
-  "name": "sheet taps: 3D",
-  "old": "  var lb = e.target.closest('.laybtn');\n  if (lb){",
-  "new": "  var b3 = e.target.closest('[data-u3d]'); if (b3) return open3d(b3.getAttribute('data-u3d'));\n  var lb = e.target.closest('.laybtn');\n  if (lb){",
-  "note": "See it in 3D"
  },
  {
   "name": "undo welded: straight-to-welding",

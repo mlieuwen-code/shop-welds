@@ -107,13 +107,6 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 .cprail{margin-top:10px}
 .cprail>b{display:block;font-size:15px;color:#16445F;margin-bottom:2px}
 .cpsvg{width:100%;height:auto;display:block;margin:0 auto;font-family:var(--font)}
-#w3d{position:fixed;inset:0;z-index:200;background:#EDF1F5}
-#w3d iframe{width:100%;height:100%;border:0;display:block}
-body.w3dopen{overflow:hidden}
-.ubrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.laybtn.l3d{min-height:48px;padding:0 20px 0 8px;gap:10px;background:var(--deep);color:#fff;border-radius:14px;box-shadow:0 3px 0 #0E2A3B;font-size:18px}
-.laybtn.l3d:active{transform:translateY(2px);box-shadow:0 1px 0 #0E2A3B}
-.laybtn .lb3{min-width:36px;height:34px;padding:0 6px;border-radius:9px;background:#fff;color:var(--deep);display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;letter-spacing:.02em}
 /* the weld tablet has Alerts beside Small Parts and Refresh: a smaller title on phones */
 @media (max-width:560px){.brand.top{gap:8px}.brand.top .eyebrow{display:none}.brand.top .btn{padding:8px 10px;font-size:13px;min-height:0;min-width:0}.brand.top b{font-size:13px}}
 /* phones: the weld header has one more button (Alerts), so the buttons drop to a row of their own under the title */
