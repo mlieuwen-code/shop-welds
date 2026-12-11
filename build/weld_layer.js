@@ -405,7 +405,8 @@ function openGate(g, done){
   el('list').hidden = true; el('job').hidden = true; el('gate').hidden = false; window.scrollTo(0, 0);
   Promise.all([loadPdfJs(), gateFile(g)]).then(function(r){
     if (curGate !== g) return;
-    return r[0].getDocument({ data: b64bytes(r[1]) }).promise.then(function(doc){ if (curGate !== g) return; gateDoc = doc; drawGate(); });
+    return r[0].getDocument({ data: b64bytes(r[1]) }).promise.then(function(doc){ if (curGate !== g) return; gateDoc = doc; gateStairs = null; drawGate();
+      pdfLines(doc).then(function(lines){ var sj = curGate === g && stairParse(lines); if (!sj) return; gateStairs = { g: g, doc: doc, sj: sj, img: {}, st: decodeProg(lsGet(progKey(wId(g.id)))) }; el('gateSub').textContent = 'Stair sheets · ' + sj.stairs.length + ' stair' + (sj.stairs.length === 1 ? '' : 's'); drawGate(); gateStairSync(); }).catch(function(){}); });
   }).catch(function(e){
     if (curGate !== g) return;
     el('gatePages').innerHTML = '<div class="empty">Couldn’t open the drawing (' + esc((e && e.message) || 'no signal') + '). Drawings opened once with signal stay on this tablet.</div>';
@@ -415,7 +416,9 @@ var drawSeq = 0;
 function drawGate(){
   var doc = gateDoc, box = el('gatePages'); if (!doc) return;
   var seq = ++drawSeq, w = Math.max(280, box.clientWidth || el('gate').clientWidth || 800), dpr = Math.min(window.devicePixelRatio || 1, 2);
-  box.innerHTML = ''; el('gateZ').textContent = Math.round(gateZoom * 100) + '%';
+  el('gateTools').hidden = !!(gateStairs && gateStairs.doc === doc);
+  box.innerHTML = gateStairs && gateStairs.doc === doc ? gateStairHtml() : ''; el('gateZ').textContent = Math.round(gateZoom * 100) + '%';
+  if (gateStairs && gateStairs.doc === doc){ box.querySelectorAll('img[data-pg]').forEach(function(im){ stairDraw(+im.getAttribute('data-pg'), true, gateStairs).then(function(u){ im.src = u; }).catch(function(){}); }); return; }
   var pages = []; for (var i = 1; i <= doc.numPages; i++) pages.push(i);
   pages.reduce(function(chain, n){
     return chain.then(function(){
@@ -429,11 +432,45 @@ function drawGate(){
         c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
         c.style.width = Math.floor(v1.width * css) + 'px'; c.style.height = Math.floor(v1.height * css) + 'px';
         var wrap = document.createElement('div'); wrap.className = 'gpage'; wrap.appendChild(c); box.appendChild(wrap);
+        wrap.onclick = function(){ gateBig(pg, 'Page ' + n + ' of ' + doc.numPages); };
         return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
       });
     });
   }, Promise.resolve()).catch(function(){});
 }
+// tap a page: full screen, pinch / + − to zoom
+function gateBig(pg, label){ var v1 = pg.getViewport({ scale: 1 }), vb = pg.getViewport({ scale: Math.min(2600 / v1.width, 3.2) }), c = document.createElement('canvas'); c.width = vb.width; c.height = vb.height;
+  pg.render({ canvasContext: c.getContext('2d'), viewport: vb }).promise.then(function(){ pdfZoom(c.toDataURL('image/png'), label); }); }
+// stair sheets dropped in Ready To Weld: one card per stair (its drawing, its pieces) with its own Welded box; ticks shared like a job's
+var gateStairs = null, gateStairT = null;
+function gateStairHtml(){
+  var G = gateStairs, st = G.st, fr = function(t){ return measure(String(t || '').replace(/(\d+)\s+(\d+\/\d+)/g, '$1\u00a0$2')); };
+  var n = G.sj.stairs.filter(function(s){ return st.done['SW' + s.i]; }).length;
+  return '<div class="gstairs"><p class="gsnote"><b>' + n + ' of ' + G.sj.stairs.length + ' stairs welded.</b> Tap a stair’s box when it’s welded. Tap a drawing to zoom.' + (n === G.sj.stairs.length ? ' All done: sign the sheet Welded below.' : '') + '</p>' +
+    G.sj.stairs.map(function(s){ var on = !!st.done['SW' + s.i], post = s.secs.filter(function(c){ return c.k === 'p'; })[0], rail = s.secs.filter(function(c){ return c.k === 't'; })[0];
+      return '<div class="gstair' + (on ? ' gsdone' : '') + '"><div class="gshead"><button type="button" class="gsbox' + (on ? ' on' : '') + '" data-gst="' + s.i + '" aria-pressed="' + on + '" aria-label="' + esc(s.name) + ' welded">' + (on ? '✓' : '') + '</button><div><b>' + esc(s.name) + '</b><span>' + esc(s.sub) + '</span></div></div>' +
+        (s.warn ? '<div class="gswarn">' + esc(s.warn) + '</div>' : '') +
+        (s.draw ? '<button type="button" class="gsdraw" data-gzoom="' + s.draw + '"><img alt="Drawing of ' + esc(s.name) + '" data-pg="' + s.draw + '"><span>Tap to zoom</span></button>' : '') +
+        (rail ? '<div class="gsparts"><h4>Top rail</h4>' + rail.rows.map(function(r){ return '<div><b>' + esc(r.cells[0]) + '</b> ' + fr(r.cells[1]) + ' · ' + esc(r.cells.slice(4).join(' · ').replace(/^ · | · $/g, '')) + '</div>'; }).join('') + '</div>' : '') +
+        (post ? '<div class="gsparts"><h4>Posts</h4>' + post.rows.map(function(r){ return '<div><b>' + esc(r.cells[0]) + '</b> ' + fr(r.cells[1]) + '</div>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>';
+}
+function gateStairTap(e){
+  var G = gateStairs; if (!G || el('gate').hidden) return;
+  var z = e.target.closest('[data-gzoom]'); if (z){ stairDraw(+z.getAttribute('data-gzoom'), false, G).then(function(u){ pdfZoom(u, z.querySelector('img').alt); }); return; }
+  var b = e.target.closest('[data-gst]'); if (!b) return;
+  var k = 'SW' + b.getAttribute('data-gst'), t = nowSec(), st = G.st; st.un = st.un || {};
+  if (st.done[k]){ delete st.done[k]; st.un[k] = t; } else { st.done[k] = t; delete st.un[k]; }
+  st.t = Date.now(); lsSet(progKey(wId(G.g.id)), encodeProg(st)); var y = window.scrollY; drawGate(); window.scrollTo(0, y);
+  clearTimeout(gateStairT); gateStairT = setTimeout(gateStairSync, 800);
+}
+function gateStairSync(){
+  var G = gateStairs; if (!G) return; var id = wId(G.g.id), enc = function(x){ return JSON.stringify(encodeProg(x)); };
+  api('progget', { id: id }).then(function(r){ if (gateStairs !== G) return;
+    var m = mergeProg(Object.assign({ tl: [], tla: [] }, G.st), decodeProg(r.prog ? JSON.parse(r.prog) : null)), mJ = enc(m);
+    if (mJ !== enc(G.st)){ G.st = m; lsSet(progKey(id), encodeProg(m)); var y = window.scrollY; drawGate(); window.scrollTo(0, y); }
+    if (mJ !== r.prog) return api('progset', { id: id, prog: mJ }); }).catch(function(){});
+}
+el('gatePages').addEventListener('click', gateStairTap);
 function gateFin(g, done){
   var f = el('gateFin'), d = gatesDone.filter(function(x){ return x.id === g.id; })[0];
   if (done && d){
@@ -443,7 +480,7 @@ function gateFin(g, done){
   }
 }
 function gateClose(){
-  curGate = null; gateDoc = null; drawSeq++;
+  curGate = null; gateDoc = null; gateStairs = null; drawSeq++;
   el('gate').hidden = true; el('gatePages').innerHTML = ''; el('list').hidden = false; renderList(false);
 }
 el('gback').onclick = function(){ gateClose(); loadGates(); };
