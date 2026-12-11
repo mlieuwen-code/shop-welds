@@ -353,10 +353,18 @@ function gateFile(g){
     return api('weldopen', { id: g.id }).then(function(r){ kvSet('gate:' + g.id, { b64: r.b64, updated: g.updated }); return r.b64; }, function(e){ if (c && c.b64) return c.b64; throw e; });
   });
 }
+// stair sheet PDFs open in the same stair viewer as Shop Cuts (same cut ticks, same Welded box per stair)
+function weldStairFab(){ return pdfJobs.filter(function(f){ return pdfIsJob(f) && !gates.some(function(g){ return g.id === f.id; }); }); }
+function openWeldStair(g){
+  msg('Opening ' + gateName(g) + '…', true);
+  gateFile(g).then(function(b64){ msg(''); showPdf(g, b64); }, function(e){ msg('Couldn’t open it (' + ((e && e.message) || 'no signal') + ').'); });
+}
 function gateCards(start){
   var day = function(t){ return esc(new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' })); };
-  return gates.map(function(g, i){
+  var fab = weldStairFab().map(function(f){ return pdfBtn(f, pdfJobs.indexOf(f), []); }).join('');
+  return fab + gates.map(function(g, i){
     if (gSheet(g)) return '';
+    if (pdfIsJob(g)) return pdfBtn(g, i, []).replace('data-pdf="', 'data-g="');
     var nm = gateName(g);
     return '<button type="button" class="job gjob" data-g="' + i + '"><span class="ring gring" aria-hidden="true">' + GATE_ICON + '</span>' +
       '<span class="t"><b>' + esc(nm) + '</b><span class="s"><span class="signoff">Gate drawing</span> · ready to weld' + (g.updated ? ' since ' + day(g.updated) : '') + '</span></span>' +
@@ -397,6 +405,7 @@ var GATE_PDFJS = 'pdf.min.js', GATE_WORKER = 'pdf.worker.min.js';
 function b64bytes(b64){ var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 function openGate(g, done){
   if (!g) return;
+  if (pdfIsJob(g)) return openWeldStair(g);
   curGate = g; gateZoom = 1; gateDoc = null;
   el('gateName').textContent = gateName(g);
   el('gateSub').textContent = done ? 'Gate shop drawing · welded' : 'Gate shop drawing';
@@ -406,7 +415,7 @@ function openGate(g, done){
   Promise.all([loadPdfJs(), gateFile(g)]).then(function(r){
     if (curGate !== g) return;
     return r[0].getDocument({ data: b64bytes(r[1]) }).promise.then(function(doc){ if (curGate !== g) return; gateDoc = doc; gateStairs = null; drawGate();
-      pdfLines(doc).then(function(lines){ var sj = curGate === g && stairParse(lines); if (!sj) return; gateStairs = { g: g, doc: doc, sj: sj, img: {}, st: decodeProg(lsGet(progKey(wId(g.id)))) }; el('gateSub').textContent = 'Stair sheets · ' + sj.stairs.length + ' stair' + (sj.stairs.length === 1 ? '' : 's'); drawGate(); gateStairSync(); }).catch(function(){}); });
+      pdfLines(doc).then(function(lines){ var sj = curGate === g && stairParse(lines); if (!sj) return; if (!done){ curGate = null; gateDoc = null; el('gate').hidden = true; el('list').hidden = false; return showPdf(g, r[1]); } gateStairs = { g: g, doc: doc, sj: sj, img: {}, st: decodeProg(lsGet(progKey(wId(g.id)))) }; el('gateSub').textContent = 'Stair sheets · ' + sj.stairs.length + ' stair' + (sj.stairs.length === 1 ? '' : 's'); drawGate(); gateStairSync(); }).catch(function(){}); });
   }).catch(function(e){
     if (curGate !== g) return;
     el('gatePages').innerHTML = '<div class="empty">Couldn’t open the drawing (' + esc((e && e.message) || 'no signal') + '). Drawings opened once with signal stay on this tablet.</div>';

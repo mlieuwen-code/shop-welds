@@ -212,7 +212,7 @@
  {
   "name": "renderWeldList #0",
   "old": "  var all = jobs.concat(lateJobs());\n  if (!all.length){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
-  "new": "  var all = jobs.concat(lateJobs(), rmItems(), directJobs()).filter(function(f){ return !wLoad(f.id).fin; });\n  if (!all.length && !pdfGates().length){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
+  "new": "  var all = jobs.concat(lateJobs(), rmItems(), directJobs()).filter(function(f){ return !wLoad(f.id).fin; });\n  if (!all.length && !(pdfGates().length || weldStairFab().length)){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
   "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
  },
  {
@@ -248,7 +248,7 @@
  {
   "name": "renderWeldList #6",
   "old": "  box.innerHTML = (ready.length ? '<div class=\"prcard wcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">' + SPARK + '</span>Ready to weld<span>· priority jobs first, then longest waiting</span></div>' + ready.map(function(x, i){ return card(x, i, true); }).join('') + '</div>'\n",
-  "new": "  var anyPriReady = ready.some(function(x){ return prioRank(x.f.id) < Infinity || x.f.remake; });\n  box.innerHTML = (pri.length ? '<div class=\"prcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">⚡</span>Priority coming up<span>· still in cutting or assembly, in the shop’s priority order</span></div>' + pri.map(function(x, i){ return card(x, i, false); }).join('') + '</div>' : '') +\n    (ready.length || pdfGates().length ? '<div class=\"prcard rcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">' + SPARK + '</span>Ready to weld<span>· ' + (anyPriReady ? 'priority and remakes first, then longest waiting' : 'longest waiting first') + '</span></div>' + ready.map(function(x, i){ return card(x, pri.length + i, true); }).join('') + gateCards() + '</div>'\n",
+  "new": "  var anyPriReady = ready.some(function(x){ return prioRank(x.f.id) < Infinity || x.f.remake; });\n  box.innerHTML = (pri.length ? '<div class=\"prcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">⚡</span>Priority coming up<span>· still in cutting or assembly, in the shop’s priority order</span></div>' + pri.map(function(x, i){ return card(x, i, false); }).join('') + '</div>' : '') +\n    (ready.length || (pdfGates().length || weldStairFab().length) ? '<div class=\"prcard rcard\"><div class=\"prhead\"><span class=\"prflame\" aria-hidden=\"true\">' + SPARK + '</span>Ready to weld<span>· ' + (anyPriReady ? 'priority and remakes first, then longest waiting' : 'longest waiting first') + '</span></div>' + ready.map(function(x, i){ return card(x, pri.length + i, true); }).join('') + gateCards() + '</div>'\n",
   "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
  },
  {
