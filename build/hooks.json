@@ -212,7 +212,7 @@
  {
   "name": "renderWeldList #0",
   "old": "  var all = jobs.concat(lateJobs());\n  if (!all.length){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
-  "new": "  var all = jobs.concat(lateJobs(), rmItems(), directJobs()).filter(function(f){ return !wLoad(f.id).fin; });\n  if (!all.length && !(pdfGates().length || weldStairFab().length)){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
+  "new": "  wpdfHide();\n  var all = jobs.concat(lateJobs(), rmItems(), directJobs()).filter(function(f){ return !wLoad(f.id).fin; });\n  if (!all.length && !(pdfGates().length || weldStairFab().length)){ box.innerHTML = '<div class=\"empty\">No jobs in the shop yet. A job shows here once it’s in Ready to Fab, and moves up to Ready to weld when Assembly complete is signed off.</div>' + done; return; }\n",
   "note": "Ian's list: priority coming up, ready to weld, gates, remakes, Welded button"
  },
  {
@@ -400,5 +400,35 @@
   "old": "function cutsGone(it){ return !WELD && it && it.sh.name === 'CUT SHEET'",
   "new": "function cutsGone(it){ return it && it.sh.name === 'CUT SHEET'",
   "note": "a job that is only privacy screens hides its empty Cuts tab, like Shop Cuts"
+ },
+ {
+  "name": "Welded ticks the shop's boxes (in the job)",
+  "old": "  if (k === 'wld'){ cur.w.fin = { by: name, at: Date.now() }; saveW(); renderCur();",
+  "new": "  if (k === 'wld'){ cur.w.fin = { by: name, at: Date.now() }; saveW(); if (WELD) weldFillCur(); renderCur();",
+  "note": "signing Welding complete inside a job ticks every box the shop left (posts and all) and signs Cutting/Assembly if missing, before the hard copy is made"
+ },
+ {
+  "name": "Welded ticks the shop's boxes (from the list)",
+  "old": "        var q = decodeProg(lsGet(progKey(f.id))), w = wLoad(f.id); if (!w.fin) return;\n",
+  "new": "        var w = wLoad(f.id); if (!w.fin) return;\n        return weldFillShop(f.id, items, w.fin).then(function(q){\n",
+  "note": "catch-up (job welded from the list or on the other weld tablet): tick everything first, then the hard copy"
+ },
+ {
+  "name": "Welded ticks the shop's boxes (from the list): close",
+  "old": "        flushPending(false);\n      });\n    }).catch(function(){}).then(function(){ setTimeout(function(){ delete catching[f.id]; }, 60000); });",
+  "new": "        flushPending(false);\n        });\n      });\n    }).catch(function(){}).then(function(){ setTimeout(function(){ delete catching[f.id]; }, 60000); });",
+  "note": "closes the weldFillShop promise above"
+ },
+ {
+  "name": "stair sheets: Welding complete card",
+  "old": "bar + body + '<div class=\"pdfhint\">",
+  "new": "bar + body + (WELD ? wpdfCard() : '') + '<div class=\"pdfhint\">",
+  "note": "Welding complete for the whole stair sheet PDF"
+ },
+ {
+  "name": "PDF cut lists: Welding complete card",
+  "old": "box.innerHTML = noteBanner(pdfCur.f.id) + h + '<div class=\"pdfhint\">",
+  "new": "box.innerHTML = noteBanner(pdfCur.f.id) + h + (WELD ? wpdfCard() : '') + '<div class=\"pdfhint\">",
+  "note": "Welding complete for any other PDF opened on the weld tablet"
  }
 ]

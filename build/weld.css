@@ -123,3 +123,5 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 .gsdraw{position:relative;display:block;width:100%;padding:0;border:2px solid #C9D3DC;border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;min-height:100px}
 .gsdraw img{display:block;width:100%;height:auto}.gsdraw span{position:absolute;right:10px;bottom:10px;background:#16445F;color:#fff;border-radius:12px;padding:8px 14px;font-weight:900}
 .gsparts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;font-weight:700;color:#0F1E29}.gsparts h4{flex-basis:100%;margin:0;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#5B6B78}
+body.pdfopen .modal{z-index:70}
+.wpdffin{margin:18px 0 8px}

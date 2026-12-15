@@ -643,3 +643,87 @@ if (WELD && navigator.serviceWorker) navigator.serviceWorker.addEventListener('m
   if (!e.data || e.data.type !== 'weld-refresh' || document.hidden) return;
   if (!el('list').hidden && el('modal').hidden) loadList(); else if (cur && !el('job').hidden) syncNow();
 });
+
+// ---------- Welded finishes the shop's boxes ----------
+// When Ian or Chris signs a job Welded, every box the shop left unticked (posts, rails, screens…) is ticked, and Cutting / Assembly
+// complete are signed if they weren't, so the job reads complete everywhere and its hard copy shows it all done.
+function shopFillState(s, items, fin){
+  var t = Math.floor(fin.at / 1000), who = fin.by + ' (at welding)', tot = 0; s.un = s.un || {};
+  items.forEach(function(it){ var ks = itemKeys(it); tot += ks.length; ks.forEach(function(k){ var key = it.sh.name + '|' + k; if (!s.done[key]){ s.done[key] = t; delete s.un[key]; } }); });
+  if (!s.fin){ s.fin = { by: who, at: fin.at }; s.finX = 0; }
+  if (!s.asm){ s.asm = { by: who, at: fin.at }; s.asmX = 0; }
+  s.tot = tot; s.t = Date.now(); return s;
+}
+// the shop's record for a job: merge the backend copy, tick everything, save here and on the backend. Resolves with the filled record.
+function weldFillShop(id, items, fin){
+  var keep = function(m){ lsSet(progKey(id), encodeProg(m)); writeSum(id, { dn: m.tot, fin: m.fin, asm: m.asm }, m.tot); return m; };
+  return api('progget', { id: id }).then(function(r){
+    var m = keep(shopFillState(mergeProg(decodeProg(lsGet(progKey(id))), decodeProg(r.prog ? JSON.parse(r.prog) : null)), items, fin));
+    return api('progset', { id: id, prog: JSON.stringify(encodeProg(m)) }).catch(function(){}).then(function(){ return m; });
+  }, function(){ return keep(shopFillState(decodeProg(lsGet(progKey(id))), items, fin)); });
+}
+// inside a job: fill the open job straight away (so the hard copy has it), then share it
+function weldFillCur(){
+  if (!cur || !cur.w.fin || cur.f.remake) return;
+  var s = shopFillState(curState(), cur.items, cur.w.fin); applyState(s); cur.tot = s.tot; saveLocal();
+  weldFillShop(cur.f.id, cur.items, cur.w.fin).catch(function(){});
+}
+
+// ---------- PDFs signed Welded (stair sheets and any other PDF job) leave the tablets ----------
+// From Ready To Fab: a hard copy is saved and the PDF moves to Completed, like a job. From Ready To Weld: it moves to
+// Ready To Weld / Welded, like a gate drawing. Every stair's Welded box and every cut box are ticked first.
+var WPDF = 'weld-pdf-fin';
+function wpdfFin(){ return lsGet(WPDF) || {}; }
+// signed here but maybe not sent yet: keep it off the list (forgotten after a month)
+function wpdfHide(){
+  var d = wpdfFin(), now = Date.now(), ch = false;
+  Object.keys(d).forEach(function(id){ if (now - d[id].at > 30 * 864e5){ delete d[id]; ch = true; } }); if (ch) lsSet(WPDF, d);
+  pdfJobs = pdfJobs.filter(function(f){ return !d[f.id]; });
+}
+function wpdfCard(){
+  if (!pdfCur || !pdfCur.f || wpdfFin()[pdfCur.f.id]) return '';
+  var S = pdfCur.stair, n = S ? S.stairs.filter(function(s){ return pdfCur.wst && pdfCur.wst.done['SW' + s.i]; }).length : 0;
+  return '<div class="fin wpdffin"><div class="fh"><span class="fbox"></span><div><b>Welding complete</b><span>' + (S ? n + ' of ' + S.stairs.length + ' stair' + (S.stairs.length === 1 ? '' : 's') + ' ticked welded. ' : '') +
+    'Sign this when the whole sheet is welded. Anything not ticked yet gets ticked, and the sheet moves to Completed.</span></div></div>' +
+    '<div class="frow"><button type="button" class="btn pri big" data-wpf="1">Welding complete…</button></div></div>';
+}
+function wpdfKeys(P){
+  var cut = [], weld = [];
+  if (P.stair) P.stair.stairs.forEach(function(s){ weld.push('SW' + s.i); s.secs.forEach(function(c){ c.rows.forEach(function(r){ cut.push(r.key); }); }); });
+  else if (P.miter) Object.keys(P.st.done).forEach(function(k){ cut.push(k); });
+  else (P.blocks || []).forEach(function(b){ (b.rows || []).forEach(function(r){ cut.push(r.key); }); });
+  return { cut: cut, weld: weld };
+}
+function wpdfTick(id, keys, at, fin){
+  var t = Math.floor(at / 1000), fill = function(s){ s.un = s.un || {}; keys.forEach(function(k){ if (!s.done[k]){ s.done[k] = t; delete s.un[k]; } }); if (fin) s.fin = fin; s.t = at; lsSet(progKey(id), encodeProg(s)); return s; };
+  return api('progget', { id: id }).then(function(r){
+    var s = fill(mergeProg(Object.assign({ tl: [], tla: [] }, decodeProg(lsGet(progKey(id)))), decodeProg(r.prog ? JSON.parse(r.prog) : null)));
+    return api('progset', { id: id, prog: JSON.stringify(encodeProg(s)) });
+  }, function(){ fill(decodeProg(lsGet(progKey(id)))); }).catch(function(){});
+}
+function wpdfHtml(f, P, by, at){
+  var c = function(x){ return esc(x); }, when = c(by) + ', ' + c(new Date(at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
+  var h = '<html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;font-size:10pt;color:#222"><h1 style="font-size:18pt;margin:0 0 4pt">' + c(f.name.replace(/\.pdf$/i, '')) + '</h1>' +
+    '<p style="margin:0 0 10pt"><b>Welding complete:</b> ' + when + '</p>';
+  if (P && P.stair) h += '<p>' + P.stair.stairs.map(function(s){ return '&#10003; ' + c(s.name) + (s.sub ? ' · ' + c(s.sub) : ''); }).join('<br>') + '</p>';
+  return h + '<p style="color:#888;font-size:8pt;margin-top:12pt">Saved by Shop Welds ' + c(new Date().toLocaleString()) + '</p></body></html>';
+}
+function wpdfSign(f, name){
+  var at = Date.now(), P = pdfCur && pdfCur.f.id === f.id ? pdfCur : null, ks = P ? wpdfKeys(P) : { cut: [], weld: [] }, fin = { by: name, at: at };
+  if (!SHOP_CREW.concat(WELD_CREW, FIELD_CREW).some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){
+    var o = lsGet('shop-others') || []; if (!o.some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){ o.push(name); lsSet('shop-others', o); }
+  }
+  // close the viewer
+  var v = el('pdfv'); if (v){ v.hidden = true; v.innerHTML = ''; } document.body.classList.remove('pdfopen'); pdfCur = null;
+  var ticks = Promise.all([wpdfTick(f.id, ks.cut, at), wpdfTick(wId(f.id), ks.weld, at, fin)]);
+  var g = gates.filter(function(x){ return x.id === f.id; })[0];
+  if (g) return gateSign(g, name);   // in Ready To Weld: moved to Ready To Weld / Welded
+  var d = wpdfFin(); d[f.id] = { at: at, by: name, name: f.name }; lsSet(WPDF, d); wpdfHide();
+  lsSet('shop-pending', pending().filter(function(x){ return x.id !== f.id; }).concat([{ id: f.id, name: f.name, by: name, at: at, html: wpdfHtml(f, P, name, at) }]));
+  renderList(false); toast('✓ ' + f.name.replace(/\.pdf$/i, '') + ' welded · ' + name);
+  ticks.then(function(){ flushPending(false); });
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-wpf]'); if (!b || !pdfCur) return;
+  weldAsk(pdfCur.f, wpdfSign);
+});
