@@ -125,3 +125,6 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 .gsparts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;font-weight:700;color:#0F1E29}.gsparts h4{flex-basis:100%;margin:0;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#5B6B78}
 body.pdfopen .modal{z-index:70}
 .wpdffin{margin:18px 0 8px}
+.fbwrap .fbrow{margin:4px 0 8px}
+.fbcap{font-weight:800;font-size:14px;color:#16445F;margin-bottom:2px}
+.fbside{max-width:640px!important;margin:0}

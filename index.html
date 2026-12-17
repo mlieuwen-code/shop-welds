@@ -725,6 +725,9 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 .gsparts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;font-weight:700;color:#0F1E29}.gsparts h4{flex-basis:100%;margin:0;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#5B6B78}
 body.pdfopen .modal{z-index:70}
 .wpdffin{margin:18px 0 8px}
+.fbwrap .fbrow{margin:4px 0 8px}
+.fbcap{font-weight:800;font-size:14px;color:#16445F;margin-bottom:2px}
+.fbside{max-width:640px!important;margin:0}
 </style>
 </head><body><div id="sw-splash" role="img" aria-label="Ridgeway Aluminum, Shop Welds" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
   <div class="s-all" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; width: min(72vw, 62vh, 640px)">
@@ -1294,7 +1297,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.16.1235', toastT = null;
+var VERSION = '12.17.643', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2533,7 +2536,9 @@ function gateCutsHtml(item, done){
 
 // Shop Welds: fence jobs get a Pickets tab after the cut sheet (built from the cut sheet; view only)
 function shopSheets(book){
-  return shopSheetsCuts(book).then(function(list){
+  // Shop Welds reads INPUT and CUSTOM POSTS too (fascia bracket diagram): parse them up front so the render can read them
+  var pre = WELD ? Promise.all(book.sheets.filter(function(s){ return /^(INPUT|CUSTOM POSTS)$/.test(s.name); }).map(function(s){ return parseSheet(book, s).catch(function(){}); })) : Promise.resolve();
+  return pre.then(function(){ return shopSheetsCuts(book); }).then(function(list){
     if (!WELD) return list;
     var ci = -1; list.forEach(function(it, i){ if (it.sh.name === 'CUT SHEET') ci = i; });
     var pk = ci >= 0 && !list.some(function(it){ return it.pickets; }) ? fencePicketsTab(book, list[ci]) : null; if (pk){ pk.pickets = 1; list.splice(ci + 1, 0, pk); }
@@ -4707,10 +4712,10 @@ function customPlates(item){
     if (/^post\s+\d+/i.test(a)){ if (!curR){ curR = { name: '', posts: [] }; rails.push(curR); } curR.posts.push({ n: a.replace(/^post\s+/i, ''), pos: v(r, cPos), code: v(r, cType), mount: cMount ? v(r, cMount) : '' }); }
     else if (!/^(total|deck|top rail)\b/i.test(a)){ curR = { name: a.replace(/\s*·\s*\d+\s*posts?$/i, ''), posts: [] }; rails.push(curR); }
   }
-  var jobTop = isTop();
+  var jobTop = isTop(), fasH = fasBrackets(rails);
   rails = rails.filter(function(rl){ return rl.posts.some(function(p){ return p.mount ? /^top/i.test(p.mount) : jobTop; }); });
-  if (!rails.length) return '';
-  return '<div class="cpwrap"><div class="cphead">Base plate orientation <small>Looking down from above · rail runs left end → right end · posts not to scale</small></div>' + rails.map(function(rl){
+  if (!rails.length) return fasH;
+  return fasH + '<div class="cpwrap"><div class="cphead">Base plate orientation <small>Looking down from above · rail runs left end → right end · posts not to scale</small></div>' + rails.map(function(rl){
     var n = rl.posts.length, W = Math.max(640, n * 230), H = 230, M = 115, gap = (W - 2 * M) / Math.max(1, n - 1), y = 82, P = 26, B = 72;
     var xs = rl.posts.map(function(p, i){ return n === 1 ? W / 2 : M + i * gap; });
     var svg = '<svg class="cpsvg" viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + Math.min(W * 1.4, 1100) + 'px" role="img" aria-label="Base plate orientation, rail ' + esc(rl.name) + '">';
@@ -4732,6 +4737,125 @@ function customPlates(item){
     });
     return '<div class="cprail"><b>' + esc(rl.name || 'Custom posts') + '</b>' + svg + '</svg></div>';
   }).join('') + '</div>';
+}
+// ---------- fascia / inside mount custom posts: where the brackets (angles) go and how far the post stands off ----------
+// Matt (Dec 17): the angle sits at the bottom of the post, flush, unless the job gives a distance down from the top of the post
+// (INPUT M12, new template). The angle's leg spans the standoff. Single flange = one angle, on the side toward the rail; double
+// flange = both sides. Every fascia / inside custom post is shown, screw-on or weld-on. Per-post Standoff / Bracket ht / DF·SF
+// on CUSTOM POSTS win over the job's.
+function wbSheet(name){ return cur && cur.book && cur.book.cache ? cur.book.cache[name] : null; }
+function wbInput(){
+  var I = wbSheet('INPUT'), o = { so: null, bh: null, down: null, angle: '', weld: null }, n = function(x){ var v = parseFloat(x); return isNaN(v) ? null : v; };
+  if (I){
+    o.so = n(cellVal(I, 11, 2)); o.bh = n(cellVal(I, 9, 2));
+    // the weld-on bracket block (J10:M14) only exists on the Dec 17 template: go by its labels, never by the cells alone
+    for (var r = 9; r <= 16; r++){ var lab = String(cellVal(I, r, 10) || '');
+      if (/distance down from top of post/i.test(lab)) o.down = n(cellVal(I, r, 13));
+      else if (/^angle size/i.test(lab)) o.angle = String(cellVal(I, r, 13) || '').trim();
+      else if (/^applies\?/i.test(lab)) o.weld = /^yes$/i.test(String(cellVal(I, r, 13) || '').trim()); }
+  }
+  if (o.so == null) o.so = n(cutInfo(/^standoff/i)); if (o.bh == null) o.bh = n(cutInfo(/^bracket height$/i));
+  return o;
+}
+// per post from CUSTOM POSTS: { '<rail>|<post #>': { so, bh, df } }
+function wbPosts(){
+  var S = wbSheet('CUSTOM POSTS'), out = {}; if (!S) return out;
+  var t = function(r, c){ var x = cellVal(S, r, c); return x == null ? '' : String(x).trim(); }, hdr = 0, col = {};
+  for (var r = 1; r <= 20 && !hdr; r++) if (/^post\s*#$/i.test(t(r, 2))) hdr = r;
+  if (!hdr) return out;
+  for (var c = 1; c <= 20; c++){ var h = t(hdr, c).toLowerCase(); if (h === 'standoff') col.so = c; else if (h === 'bracket ht') col.bh = c; else if (/^df\s*\/\s*sf$/.test(h)) col.df = c; }
+  for (r = hdr + 1; r <= (S.maxR || 300); r++){ var a = t(r, 1), b = t(r, 2); if (!a || !b) continue;
+    var n = function(k){ var v = col[k] ? parseFloat(t(r, col[k])) : NaN; return isNaN(v) ? null : v; };
+    out[a + '|' + b] = { so: n('so'), bh: n('bh'), df: col.df ? t(r, col.df).toUpperCase() : '' }; }
+  return out;
+}
+function fasKind(p, ov, rl, i){
+  var ty = String(p.code || '').toUpperCase().replace(/\s+/g, ' ').trim(), n = rl.posts.length, end = i === 0 ? 'L' : i === n - 1 ? 'R' : '';
+  if (/^FL\b/.test(ty)) return { k: 'none', what: 'Float post · no bracket' };
+  var fb = fasBracket(ty.replace(/^3X2\s*/, '3X2')), fam = ov && /^(DF|SF)$/.test(ov.df) ? ov.df.toLowerCase() : /\bSF[LR]?$/.test(ty) ? 'sf' : /\bDF[LR]?$/.test(ty) ? 'df' : fb.fam;
+  if (fam === 'fc') return { k: 'fc', what: 'Corner · 5x3 angle', fam: 'fc' };
+  if (fam === 'sf'){ var side = n > 1 && end === 'L' ? 'R' : n > 1 && end === 'R' ? 'L' : (/L$/.test(ty) ? 'L' : 'R');   // toward the rail
+    return { k: 'sf', side: side, what: 'Single · ' + (side === 'L' ? 'left' : 'right') + ' side', fam: 'sf' }; }
+  return { k: 'df', what: 'Double flange', fam: 'df' };
+}
+function fasBrackets(rails){
+  var jm = String((cur && cur.mount) || cutInfo(/^mount$/i) || '');
+  var isFas = function(p){ var m = p.mount || jm; return /fascia|inside/i.test(m); };
+  rails = rails.filter(function(rl){ return rl.posts.some(isFas); });
+  if (!rails.length) return '';
+  var J = wbInput(), PO = wbPosts(), inside = /inside/i.test(jm), wall = inside ? 'WALL' : 'FASCIA', f16 = function(x){ return x == null ? '—' : String(fmt16(x)).replace(/^0\s+/, '') + '"'; };
+  var ang = J.angle ? J.angle.replace(/x/i, 'x') + ' angle' : 'angle';
+  var where = J.down != null ? 'Top of the angle ' + f16(J.down) + ' down from the top of the post' : 'Flush with the bottom of the post';
+  var anyWeld = false, so0 = J.so, bh0 = J.bh || 5, weldOn = function(so, kind){ return kind.k === 'fc' || (so != null && Math.abs(so - 1.5) > .01) || J.weld === true; };
+  var o = '<div class="cpwrap fbwrap"><div class="cphead">Fascia brackets' + (inside ? ' (inside mount)' : '') +
+    '<small>' + esc(where) + ' · angle leg spans the standoff · single flange goes on the side toward the rail</small></div>';
+  rails.forEach(function(rl){ var tg = String(rl.name || '').split('·')[0].trim(); rl.posts.forEach(function(p, i){ if (!isFas(p)) return; var ov = PO[tg + '|' + String(p.n).replace(/^post\s*/i, '')], kd = fasKind(p, ov, rl, i); if (kd.k !== 'none' && weldOn(ov && ov.so != null ? ov.so : so0, kd)) anyWeld = true; }); });
+  // side view: one detail with the job's numbers
+  var k = 20, so = so0 != null ? so0 : 1.5, bh = bh0, PW = 2 * k, H = 300, sx = 190, gap = Math.max(10, so * k), px = sx + gap, postTop = 30, postBot = 250;
+  var bTop = J.down != null ? postTop + 30 : postBot - bh * k, bBot = J.down != null ? postTop + 30 + bh * k : postBot;
+  var sv = '<svg class="cpsvg fbside" viewBox="0 0 640 ' + H + '" style="max-width:640px" role="img" aria-label="Side view of a fascia post and its bracket">';
+  sv += '<defs><pattern id="fbh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#AEB9C3" stroke-width="3"/></pattern></defs>';
+  sv += '<rect x="20" y="' + (postTop + 40) + '" width="' + (sx - 20) + '" height="' + (H - postTop - 50) + '" fill="url(#fbh)" stroke="#8D9BA7"/>' +
+        '<text x="' + ((sx + 20) / 2) + '" y="' + (postTop + 30) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#6B7C8A">' + (inside ? 'WALL' : 'DECK') + '</text>' +
+        '<text x="' + (sx - 8) + '" y="' + (H - 18) + '" text-anchor="end" font-size="12" font-weight="800" fill="#6B7C8A">' + wall + ' FACE</text>';
+  // post (break line in the middle: not to scale up the post)
+  sv += '<rect x="' + px + '" y="' + postTop + '" width="' + PW + '" height="' + (postBot - postTop) + '" fill="#16445F"/>' +
+        '<path d="M' + (px - 6) + ' 132 l' + (PW + 12) + ' -10 M' + (px - 6) + ' 142 l' + (PW + 12) + ' -10" stroke="#fff" stroke-width="5"/>' +
+        '<text x="' + (px + PW + 10) + '" y="' + (postTop + 14) + '" font-size="14" font-weight="800" fill="#13232F">Post</text>' +
+        '<text x="' + (px + PW + 10) + '" y="' + (postBot + 4) + '" font-size="12" font-weight="700" fill="#6B7C8A">bottom of post</text>';
+  // the angle: fills the standoff, from its start up/down the bracket height
+  sv += '<rect x="' + sx + '" y="' + bTop + '" width="' + (px - sx) + '" height="' + (bBot - bTop) + '" fill="#F28C28" stroke="#B35F0F" stroke-width="2"/>' +
+        '<rect x="' + (sx - 5) + '" y="' + bTop + '" width="5" height="' + (bBot - bTop) + '" fill="#B35F0F"/>';
+  // weld marks where the angle meets the post
+  if (anyWeld) for (var y = bTop + 6; y < bBot - 2; y += 10) sv += '<path d="M' + (px - 3) + ' ' + y + ' l3 4 l-3 4" stroke="#9C0006" stroke-width="2" fill="none"/>';
+  // dimensions: standoff across the top of the angle, bracket height beside it, distance down when given
+  var dy = bTop - 14;
+  sv += '<path d="M' + sx + ' ' + dy + ' H' + px + '" stroke="#13232F" stroke-width="1.5" marker-start="url(#fba)" marker-end="url(#fba)"/>' +
+        '<defs><marker id="fba" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#13232F"/></marker></defs>' +
+        '<text x="' + (sx - 10) + '" y="' + (dy + 5) + '" text-anchor="end" font-size="15" font-weight="800" fill="#13232F">' + esc(f16(so)) + ' standoff</text>';
+  var lx = px + PW + 150;
+  sv += '<path d="M' + lx + ' ' + bTop + ' V' + bBot + '" stroke="#13232F" stroke-width="1.5" marker-start="url(#fba)" marker-end="url(#fba)"/>' +
+        '<path d="M' + (px + PW + 4) + ' ' + bTop + ' H' + (lx + 6) + ' M' + (px + PW + 4) + ' ' + bBot + ' H' + (lx + 6) + '" stroke="#9AA8B4" stroke-dasharray="4 3"/>' +
+        '<text x="' + (lx + 10) + '" y="' + ((bTop + bBot) / 2 + 5) + '" font-size="15" font-weight="800" fill="#13232F">' + esc(f16(bh)) + ' bracket</text>';
+  if (J.down != null){ var dx = px + PW + 60;
+    sv += '<path d="M' + dx + ' ' + postTop + ' V' + bTop + '" stroke="#9C0006" stroke-width="1.5" marker-start="url(#fba)" marker-end="url(#fba)"/>' +
+          '<text x="' + (dx + 8) + '" y="' + (postTop + 22) + '" font-size="14" font-weight="800" fill="#9C0006">' + esc(f16(J.down)) + ' down from top</text>'; }
+  else sv += '<text x="' + (px + PW + 10) + '" y="' + (postBot - 34) + '" font-size="13" font-weight="800" fill="#B35F0F">flush with the bottom</text>';
+  sv += '<text x="' + (sx - 10) + '" y="' + ((bTop + bBot) / 2 + 5) + '" text-anchor="end" font-size="14" font-weight="800" fill="#B35F0F">' + esc(anyWeld ? ang + ' (welded)' : 'bracket (screw-on)') + '</text></svg>';
+  o += '<div class="fbrow"><div class="fbcap">Side view · looking along the rail</div>' + sv + '</div>';
+  // from above, per rail, drawn as if standing on the deck looking out (so left is left): fascia = posts outside the fascia,
+  // past the deck edge; inside mount = posts on the deck side of the wall. Angles in orange.
+  o += rails.map(function(rl){
+    var tag = String(rl.name || '').split('·')[0].trim(), P = rl.posts, n = P.length, gapX = 230, M = 120, W = Math.max(660, M * 2 + (n - 1) * gapX), kk = 14;
+    var xs = P.map(function(p, i){ return n === 1 ? W / 2 : M + i * (W - 2 * M) / (n - 1); });
+    var gpx = function(so){ return Math.max(8, (so != null ? so : 1.5) * kk); }, maxG = Math.max.apply(null, P.map(function(p){ var ov = PO[tag + '|' + String(p.n).replace(/^post\s*/i, '')]; return gpx(ov && ov.so != null ? ov.so : so0); }));
+    // fascia: labels, posts, gap, fascia face, deck at the bottom. inside: wall at the top, gap, posts, labels, deck words at the bottom.
+    var Hh = inside ? 240 : 290, face = inside ? 70 : 200, band = inside ? [10, 70] : [200, 260];
+    var s = '<svg class="cpsvg" viewBox="0 0 ' + W + ' ' + Hh + '" style="max-width:' + Math.min(W * 1.3, 1100) + 'px" role="img" aria-label="Brackets from above, rail ' + esc(tag) + '">' +
+      '<defs><pattern id="fbh2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#C3CCD4" stroke-width="3"/></pattern></defs>' +
+      '<rect x="10" y="' + band[0] + '" width="' + (W - 20) + '" height="' + (band[1] - band[0]) + '" fill="url(#fbh2)" stroke="#8D9BA7"/>' +
+      '<text x="20" y="' + (inside ? 46 : 236) + '" font-size="13" font-weight="800" fill="#6B7C8A">' + (inside ? 'WALL (outside)' : 'DECK · you’re standing here looking out') + '</text>' +
+      (inside ? '<text x="20" y="' + (Hh - 10) + '" font-size="13" font-weight="800" fill="#6B7C8A">DECK · you’re standing here looking out</text>' : '') +
+      '<text x="' + (W - 20) + '" y="' + (face + (inside ? 16 : -6)) + '" text-anchor="end" font-size="11" font-weight="800" fill="#6B7C8A">' + wall + ' FACE</text>';
+    P.forEach(function(p, i){
+      var ov = PO[tag + '|' + String(p.n).replace(/^post\s*/i, '')] || null, kd = fasKind(p, ov, rl, i), x = xs[i];
+      var fas = isFas(p), so = ov && ov.so != null ? ov.so : so0, bh = ov && ov.bh != null ? ov.bh : bh0, gp = gpx(so), pw = (/3x2/i.test(p.code) ? 3 : 2) * kk, pd = 2 * kk;
+      var py0 = inside ? face + gp : face - gp - pd, pyF = inside ? py0 : py0 + pd;   // pyF = the post face toward the wall
+      if (fas && kd.k !== 'none'){
+        var ag = function(sd){ var x0 = sd === 'L' ? x - pw / 2 : x + pw / 2, dir = sd === 'L' ? -1 : 1;
+          return '<path d="M' + x0 + ' ' + pyF + ' V' + face + ' H' + (x0 + dir * 2 * kk) + '" fill="none" stroke="#F28C28" stroke-width="5"/>'; };
+        if (kd.k === 'df' || kd.k === 'fc') s += ag('L') + ag('R'); else if (kd.k === 'sf') s += ag(kd.side);
+      }
+      s += '<rect x="' + (x - pw / 2) + '" y="' + py0 + '" width="' + pw + '" height="' + pd + '" fill="' + (kd.k === 'none' ? '#fff' : '#16445F') + '" stroke="#16445F" stroke-width="3"' + (kd.k === 'none' ? ' stroke-dasharray="5 4"' : '') + '/>';
+      var method = !fas ? 'Not ' + (inside ? 'inside' : 'fascia') + ' · ' + p.mount : kd.k === 'none' ? '' : weldOn(so, kd) ? 'WELD-ON' : 'screw-on', extra = [];
+      if (fas && kd.k !== 'none' && so !== so0) extra.push(f16(so) + ' standoff'); if (fas && kd.k !== 'none' && bh !== bh0) extra.push(f16(bh) + ' bracket');
+      var ly = inside ? py0 + pd + 26 : 30, line = function(dy, t, sz, w, c){ return '<text x="' + x + '" y="' + (ly + dy) + '" text-anchor="middle" font-size="' + sz + '" font-weight="' + w + '" fill="' + c + '">' + esc(t) + '</text>'; };
+      s += line(0, 'Post ' + String(p.n), 19, 800, '#13232F') + line(22, fas ? kd.what : '', 15, 700, '#3C4E5C') +
+           line(42, method + (extra.length ? ' · ' + extra.join(' · ') : ''), 14, 800, method === 'WELD-ON' ? '#B35F0F' : '#6B7C8A') + line(60, p.code, 13, 400, '#6B7C8A');
+    });
+    return '<div class="cprail"><b>' + esc(rl.name || 'Custom posts') + ' · from above</b>' + s + '</svg></div>';
+  }).join('');
+  return o + '</div>';
 }
 // Shop Welds: Welding complete straight from the job list. The sign-off is saved like one made inside the job, then the hard copy is
 // made and the job moves to Completed (catchUpCompleted does that for any welded job still in Ready To Fab).

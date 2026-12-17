@@ -380,7 +380,7 @@
  {
   "name": "shopSheets: Pickets tab",
   "old": "function shopSheets(book){\n",
-  "new": "// Shop Welds: fence jobs get a Pickets tab after the cut sheet (built from the cut sheet; view only)\nfunction shopSheets(book){\n  return shopSheetsCuts(book).then(function(list){\n    if (!WELD) return list;\n    var ci = -1; list.forEach(function(it, i){ if (it.sh.name === 'CUT SHEET') ci = i; });\n    var pk = ci >= 0 && !list.some(function(it){ return it.pickets; }) ? fencePicketsTab(book, list[ci]) : null; if (pk){ pk.pickets = 1; list.splice(ci + 1, 0, pk); }\n    return list;\n  });\n}\nfunction shopSheetsCuts(book){\n",
+  "new": "// Shop Welds: fence jobs get a Pickets tab after the cut sheet (built from the cut sheet; view only)\nfunction shopSheets(book){\n  // Shop Welds reads INPUT and CUSTOM POSTS too (fascia bracket diagram): parse them up front so the render can read them\n  var pre = WELD ? Promise.all(book.sheets.filter(function(s){ return /^(INPUT|CUSTOM POSTS)$/.test(s.name); }).map(function(s){ return parseSheet(book, s).catch(function(){}); })) : Promise.resolve();\n  return pre.then(function(){ return shopSheetsCuts(book); }).then(function(list){\n    if (!WELD) return list;\n    var ci = -1; list.forEach(function(it, i){ if (it.sh.name === 'CUT SHEET') ci = i; });\n    var pk = ci >= 0 && !list.some(function(it){ return it.pickets; }) ? fencePicketsTab(book, list[ci]) : null; if (pk){ pk.pickets = 1; list.splice(ci + 1, 0, pk); }\n    return list;\n  });\n}\nfunction shopSheetsCuts(book){\n",
   "note": ""
  },
  {
