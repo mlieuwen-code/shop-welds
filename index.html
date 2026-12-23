@@ -223,6 +223,11 @@ table.sheet tr.stickrow .sk.warn{background:#9C0006}
 .pnoterow{display:flex;gap:10px;align-items:center}
 .pc{display:block;white-space:nowrap;line-height:1.25}.pc+.pc{margin-top:4px}
 .mw{white-space:nowrap}
+.asmnote{color:#C00000;font-weight:900;font-size:20px;background:var(--card);border:2px solid #C00000;border-radius:16px;padding:12px 16px;margin-bottom:12px}
+.asmtab tr.asmrn td{color:#C00000;font-weight:900;padding:4px 12px 10px;text-align:left}
+#reload.busy{opacity:.85}#reload.okd{background:var(--done);color:var(--doneink)}
+#reload .spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:rspin .8s linear infinite}
+@keyframes rspin{to{transform:rotate(360deg)}}
 .rmbanner{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;background:#9C0006;color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:12px;font-size:22px}
 .rmbanner b{font-weight:900}
 .rmbanner span{font-size:20px;font-weight:800;background:rgba(255,255,255,.18);border-radius:10px;padding:4px 12px}
@@ -1303,7 +1308,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.18.1442', toastT = null;
+var VERSION = '12.22.1732', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2032,11 +2037,11 @@ function loadList(){
   apiNew('fablist2', 'fablist', {}).then(function(r){
     listFresh = true; if (typeof partsFrom === 'function') partsFrom(r); if (typeof msgFrom === 'function') msgFrom(r); jobs = r.files || []; doneJobs = r.done || null; if (Array.isArray(r.hold)){ holdJobs = r.hold; lsSet('shop-hold', holdJobs); } if (Array.isArray(r.pdfs)){ pdfJobs = r.pdfs; lsSet('shop-pdfs', pdfJobs); } if (r.notes && typeof r.notes === 'object'){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } if (Array.isArray(r.prio)){ prio = r.prio; lsSet('shop-prio', prio); } if (Array.isArray(r.order)){ jorder = r.order; lsSet('shop-order', jorder); } if (Array.isArray(r.remakes)){ remakes = r.remakes; lsSet('shop-remakes', remakes); } applyPrio(); kvSet('list', jobs); if (doneJobs) kvSet('donelist', doneJobs);
     renderList(false); if (!el('mgr').hidden) renderMgr(); msg(''); prefetch(); pullAll(); flushPending();
-    if (refreshAsked){ refreshAsked = false; toast('✓ Up to date · version ' + VERSION); }
+    if (refreshAsked){ refreshAsked = false; reloadBtn(2); toast('✓ Up to date · version ' + VERSION); }
     // forget files that are neither in Ready to Fab nor completed in the last 50 days
     fileKeys().then(function(ks){ var keep = {}; jobs.concat(completedList(), lateCand(), holdJobs, pdfJobs, WELD ? directJobs() : []).forEach(function(f){ keep[f.id] = 1; }); ks.forEach(function(id){ if (!keep[id]) fileDel(id); }); });
   }, function(e){
-    if (refreshAsked){ refreshAsked = false; toast('No signal, so this is the list from last time.'); }
+    if (refreshAsked){ refreshAsked = false; reloadBtn(0); toast('No signal, so this is the list from last time.'); }
     if (e.code === 'pin') return askPin(e.message === 'wrong PIN' ? 'That PIN didn’t work. Try again.' : 'Enter the crew PIN once on this tablet.', loadList);
     if (!jobs.length) el('jobs').innerHTML = '<div class="empty">Couldn’t reach Drive (' + esc(e.message || 'no signal') + '). Jobs opened before are still on this tablet once the list has loaded once.</div>';
     else renderList(true);
@@ -2044,7 +2049,13 @@ function loadList(){
 }
 el('jobs').addEventListener('click', function(e){ var gw = e.target.closest('[data-gweld]'); if (gw){ e.preventDefault(); return weldAsk(gates[+gw.getAttribute('data-gweld')], gateSign); } var gj = e.target.closest('[data-g]'); if (gj) return openGate(gates[+gj.getAttribute('data-g')], false); var gd = e.target.closest('[data-d]'); if (gd && shownDone[+gd.getAttribute('data-d')] && shownDone[+gd.getAttribute('data-d')].gate) return openGate(shownDone[+gd.getAttribute('data-d')], true); var wd = e.target.closest('[data-weld]'); if (wd){ e.preventDefault(); return weldAsk(shownW[+wd.getAttribute('data-weld')]); } if (e.target.closest('[data-act="donetoggle"]')){ lsSet(UI + 'done-open', lsGet(UI + 'done-open') === 1 ? 0 : 1); return renderList(false); } var rb = e.target.closest('[data-rm]'); if (rb) return openJob(remakeJob(remakes[+rb.getAttribute('data-rm')])); var b = e.target.closest('[data-k]'); if (b) return openJob(jobs[+b.getAttribute('data-k')]); var wj = e.target.closest('[data-w]'); if (wj) return openJob(shownW[+wj.getAttribute('data-w')]); var pf = e.target.closest('[data-pdf]'); if (pf) return openPdf(pdfJobs[+pf.getAttribute('data-pdf')]); var h = e.target.closest('[data-h]'); if (h) return openJob(Object.assign({}, holdJobs[+h.getAttribute('data-h')], { hold: 1 })); var d = e.target.closest('[data-d]'); if (d) openJob(shownDone[+d.getAttribute('data-d')]); });
 // Refresh list: also checks for a newer version of the app (if one arrives, the app reloads and says so)
+// the button shows it was tapped (Matt, 22 Dec): spins with Refreshing… until the list is back, then ✓ Updated for a moment
+var reloadT = null;
+function reloadBtn(st){ var b = el('reload'); clearTimeout(reloadT); b.classList.toggle('busy', st === 1); b.classList.toggle('okd', st === 2); b.disabled = st === 1;
+  b.innerHTML = st === 1 ? '<span class="spin" aria-hidden="true"></span>Refreshing…' : st === 2 ? '✓ Updated' : 'Refresh list';
+  if (st === 2) reloadT = setTimeout(function(){ reloadBtn(0); }, 2500); }
 el('reload').onclick = function(){
+  if (refreshAsked) return; reloadBtn(1);
   refreshAsked = true; updAsked = true; loadList();
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(reg){ if (reg) reg.update().catch(function(){}); });
 };
@@ -2642,6 +2653,11 @@ function pkTabHtml(item, done){
 function picketTab(book, list){
   var inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0], enSh = book.sheets.filter(function(s){ return s.name === 'ENGINE'; })[0];
   if (!inSh || !enSh || !list.some(function(x){ return x.sh.name === 'CUT SHEET'; })) return list;
+  // T-Top rail has no pickets to cut (Matt, 22 Dec): the cut sheet's header says Top rail · T-Top
+  var cs = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], tTop = false;
+  if (cs && cs.sd) for (var tr = 1; tr <= 10 && !tTop; tr++) for (var tc = 1; tc <= 14; tc++){ if (!/^top rail$/i.test(String(cellVal(cs.sd, tr, tc) || '').trim())) continue;
+    for (var tc2 = tc + 1; tc2 <= tc + 4; tc2++){ var tv = String(cellVal(cs.sd, tr, tc2) || '').trim(); if (tv){ tTop = /^t[\s-]*top\b/i.test(tv); break; } } break; }
+  if (tTop) return list;
   return Promise.all([parseSheet(book, inSh), parseSheet(book, enSh)]).then(function(ps){
     var ins = ps[0], en = ps[1], v = function(sd, r, c){ var x = cellVal(sd, r, c); return x == null ? '' : x; }, blk = null;
     for (var r = 1; r <= 30 && blk == null; r++) if (/^block height/i.test(String(v(ins, r, 1)).trim())){ var ov = cpNum(v(ins, r, 4)); blk = ov > 0 ? ov : cpNum(v(ins, r, 2)); }
@@ -3280,9 +3296,8 @@ function cutKeys(kind){
     var out = []; screenItems().forEach(function(si){ Object.keys(si.L.chk).forEach(function(k){ var asm = si.L.chk[k].head === 'Assembled'; if (asm === (kind === 'asm')) out.push(si.sh.name + '|c' + k); }); });
     return out;
   }
-  var pki = kind === 'asm' ? null : cur.items.filter(function(x){ return x.pickets; })[0];
-  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; })
-    .concat(pki ? Object.keys(pki.L.chk).map(function(k){ return 'PICKETS|c' + k; }) : []);
+  // pickets are tracked on their own tab and don't hold up Cutting complete
+  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; });
 }
 // welding: one box per rail tag on the Cut Sheet, kept by tag ('W|201.1') in the weld record
 function weldRows(it){
@@ -3426,17 +3441,30 @@ function asmHtml(){
   if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^left$/i.test(t)) lc = c; if (/^right$/i.test(t)) rc = c; });
   var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], cpR = {}; if (cpF) customRails(cpF.sd).forEach(function(rl){ cpR[String(rl.tag)] = rl; });
   // same sort as the Cuts tab (Matt, 18 Dec): the bar is shared, so picking a sort here sorts Cuts too
+  // the Top rail and Channels cut columns, so Assembly shows the same cut lengths as the Cuts tab (Matt, 21 Dec)
+  var trc = null, chc = null; if (ct) Object.keys(ct.L.chk).forEach(function(k){ var hd = ct.L.chk[k].head, c = ct.L.chk[k].left; if (trc == null && /top rail/i.test(hd)) trc = c; if (chc == null && /channel/i.test(hd)) chc = c; });
+  // channel length without the count (they're almost always all the same in a rail); different lengths are all listed
+  var chLen = function(t){ var out = []; String(t || '').split(/[,;\n]+/).forEach(function(pt){ pt = pt.split(/·|hole/i)[0].replace(/^\s*\d+\s*[@x×]\s*/i, '').trim(); if (pt && out.indexOf(pt) < 0) out.push(pt); }); return out; };
+  // red text notes on the cut sheet show on Assembly too (Matt, 22 Dec): above the table, or under the rail when the note is on that rail's row
+  var redTop = [], redRail = {}, railRow = {}; ks.forEach(function(x){ railRow[x.r] = 1; });
+  if (ct && ct.sd && cur.book) Object.keys(ct.sd.cells).sort(function(a, b){ var p = a.split(':'), q = b.split(':'); return p[0] - q[0] || p[1] - q[1]; }).forEach(function(k){
+    var cell = ct.sd.cells[k], xf = cell && cur.book.st.xfs[cell.s], f = xf && cur.book.st.fonts[xf.font], m = f && /^FF([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(f.rgb || '');
+    if (!m || parseInt(m[1], 16) < 0x99 || parseInt(m[2], 16) > 0x60 || parseInt(m[3], 16) > 0x60) return;
+    var t = String(show(cur.book, cell) || '').trim(), r = +k.split(':')[0]; if (!/[a-z]{3}/i.test(t)) return;
+    if (railRow[r]) (redRail[r] = redRail[r] || []).push(t); else redTop.push(t); });
   var so = ct ? cutSortRows(ct) : null; if (so) ks.sort(function(a, b){ var i = so.indexOf(a.r), j = so.indexOf(b.r); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j) || a.r - b.r; });
-  var h = '<table class="sheet asmtab"><tr class="sortrow"><td colspan="5">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Length</td><td class="c b">Assembled</td></tr>';
+  var h = redTop.map(function(t){ return '<div class="asmnote">' + esc(t) + '</div>'; }).join('') + '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
   ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
+    var trv = trc != null ? String(ct.L.txt(x.r, trc) || '').trim() : '', chv = chc != null ? chLen(ct.L.txt(x.r, chc)) : [];
     // a number in Left/Right is a measurement the cut sheet gives for that end (a W wall gap, an F end's 1 3/4): show it with the rail's own end code (Matt, 18 Dec)
-    var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd || fmt16(cpNum(t))); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends show their bracket code (F), not the 1 3/4 post setback (Matt, 18 Dec)   // a wall end shows its gap (2.25)
-    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (s2.len !== '' && s2.len != null ? measure(lenTxt(s2.len)) : '—') + '</td>' +
+    var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd ? cd + ' ' : '') + fmt16(cpNum(t)); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends: bracket code with the post setback, F 1 3/4 (Matt, 18 Dec)   // a wall end shows its gap (2.25)
+    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (trv ? measure(lenTxt(trv)) : '—') + '</td><td class="c b">' + (chv.length ? chv.map(function(v){ return measure(lenTxt(v)); }).join('<br>') : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
+    if (redRail[x.r]) h += '<tr class="asmrn"><td colspan="6">' + redRail[x.r].map(esc).join('<br>') + '</td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
-    if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 5, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
+    if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 6, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
   return h + '</table>';
 }
 // a rail's custom posts as a small table under its row on the Cuts tab: cut, blocks and bracket, ticked with the same keys as the Posts tab
@@ -3527,6 +3555,10 @@ function renderSheet(book, item, done){
       sorted = true;
     }
   }
+  // Posts tab: custom post cutting goes right under post cutting, custom blocking under blocking, custom bracketing under bracketing
+  var cpP = sh.name === 'POST SHEET' && !item.fence ? customPostRows(L.cols.length) : null, cpK = '';
+  var cpKind = function(t){ return /block/i.test(t) ? 'block' : /bracket/i.test(t) ? 'bracket' : /cut/i.test(t) ? 'cut' : ''; };
+  var cpOut = function(){ if (cpP && cpK && cpP[cpK]){ h += cpP[cpK]; cpP[cpK] = ''; } };
   if (WELD && sh.name === 'POST SHEET' && isTop()){
     var inSec = null, firstSec = true;
     order = order.filter(function(r){
@@ -3540,13 +3572,15 @@ function renderSheet(book, item, done){
     if (pl){ var secRow = order.filter(function(r){ return SEC_RE.test(L.txt(r, L.cols[0])); })[0]; order = order.filter(function(r){ return secRow == null || r <= secRow; }); plateRows = pl; }
   }
   order.forEach(function(r){
+    if (cpP){ var t0 = String(L.txt(r, L.cols[0]) || '');
+      if (/^custom posts$/i.test(t0.trim())) return;
+      if (/^\d+\s*[·.\-]\s*[A-Za-z]/.test(t0)){ cpOut(); cpK = cpKind(t0); } }
     if ((scr || L.fence) && r < L.hdr) return;   // privacy screens: the top block is shown as the summary above the table
     if (isCut && !sorted && L.hdr != null && r > L.hdr){
       var tg = L.txt(r, L.cols[0]), un = /^\S+\.\d+$/.test(tg) ? unitOf(tg) : null;
       if (un && un !== lastUnit){ h += layoutRow(un, NC); lastUnit = un; }
     }
     if (L.scrRow && L.scrRow[r]){ h += '<tr class="scrrail">' + (wcol ? '<td></td>' : '') + '<td class="c b scrtag">' + esc(L.txt(r, L.cols[0])) + '</td><td colspan="' + (L.cols.length - 1) + '" class="scrnote"><b>SCREEN</b> · cut on the Screens tab, posts on the Custom posts tab</td></tr>'; return; }
-    if (sh.name === 'POST SHEET' && !item.fence && /^custom posts$/i.test(L.txt(r, L.cols[0]))){ var cpr = customPostRows(L.cols.length); if (cpr){ h += cpr; return; } }
     var rc = L.cols.filter(function(c){ return L.chk[r + ':' + c] && !L.chk[r + ':' + c].opt; });
     var main = L.vchk ? [] : rc.filter(function(c){ return /top rail|channel/i.test(L.chk[r + ':' + c].head); });
     var need = (main.length ? main : rc).map(function(c){ return pre + 'c' + r + ':' + c; });
@@ -3615,6 +3649,7 @@ function renderSheet(book, item, done){
     if (tapBox) h += L.rowTap[r] ? '<td class="chk' + (rowDone ? ' on' : '') + '" data-key="' + pre + 'r' + r + '"><span class="box" role="checkbox" aria-checked="' + !!rowDone + '" aria-label="Cut">✓</span></td>' : r === L.hdr ? '<td class="c b">✓</td>' : '<td></td>';
     h += '</tr>';
   });
+  if (cpP){ cpOut(); h += (cpP.cut || '') + (cpP.block || '') + (cpP.bracket || ''); }   // any part whose section the sheet doesn't have
   if (sorted && unitsInOrder.length){
     // collapsed under one tick box while sorted
     var on = !!cur.showLays;
@@ -3682,7 +3717,7 @@ function cutLine(tag){
   }
   return null;
 }
-// Posts tab: the custom posts listed at the bottom like the other sections (cut lengths, then blocks), ticked on the Custom posts tab
+// Posts tab: the custom posts, each part right after the sheet's own section (cutting, blocking, bracketing), ticked on the Custom posts tab
 function customPostRows(NC){
   var it = cur && cur.items.filter(function(x){ return x.sh.name === 'CUSTOM POST CUT'; })[0]; if (!it) return null;
   var P = []; customRails(it.sd).forEach(function(rl){ rl.posts.forEach(function(p){ P.push(Object.assign({ rail: rl.tag }, p)); }); });
@@ -3703,11 +3738,14 @@ function customPostRows(NC){
   var row = function(g, i, val, c){ var z = i % 2 ? ' style="background:#FFF2CC"' : '', done = g.ps.every(function(p){ var k = key(p, c); return k && cur.done[k]; });
     return '<tr class="cprow data' + (done ? ' rowdone' : '') + '"' + z + '><td class="c b cptype">' + esc(g.p.type || 'Post') + '<small>' + esc((g.rails.length > 1 ? 'Rails ' : 'Rail ') + g.rails.join(', ')) + '</small></td><td class="num c b">' + g.n + '</td>' + box(g, c) + tail(val) + '</tr>'; };
   var sec = function(t){ return '<tr class="sechead"><td class="c">' + t + '</td><td class="c"></td><td class="c"></td>' + tail('<span class="cpnote">Also ticks on the Custom posts tab</span>') + '</tr>'; };
-  var h = sec('4 · CUSTOM POSTS') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
-  h += sec('5 · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
-  if (fas) h += sec('6 · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
+  var parts = {};
+  parts.cut = sec('1b · CUSTOM POST CUTTING') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
+  var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
+  parts.block = h; h = '';
+  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
     return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>', 10); }).join('');
-  return h;
+  parts.bracket = h;
+  return parts;
 }
 // fascia brackets by post code (SPEC_EndTypes bracket_family, Fascia): df double flange, sf single flange, fc FC 5x3 angle flange.
 // 3x2 posts and FC angles are WELD-ON; the standard 2" bracket is screw-on.
@@ -4014,7 +4052,7 @@ function postCounts(it, keys){
     var n = sc.qc > 0 ? cpNum(T(r, sc.qc)) : 1; if (sc.qc > 0 && !(n > 0)) return; if (!(n > 0)) n = 1;   // Qty 0 rows aren't posts
     sc.tot += n; if (cur.done[it.sh.name + '|c' + k]) sc.dn += n; });
   var list = Object.keys(secs).map(function(h){ return secs[h]; }).filter(function(sc){ return sc.tot > 0; }).sort(function(a, b){ return a.h - b.h; });
-  // custom posts (sections 4 · 5 · 6 on this tab tick the Custom posts tab's boxes): one post per row there, done when all its boxes are ticked
+  // custom posts (sections 1b · 2b · 3b on this tab tick the Custom posts tab's boxes): one post per row there, done when all its boxes are ticked
   var cpI = cur.items.filter(function(x){ return x.cpFake; })[0], cpN = 0, cpD = 0;
   if (cpI){ var rows = {}; Object.keys(cpI.L.chk).forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(cpI.sh.name + '|c' + k); });
     Object.keys(rows).forEach(function(r){ cpN++; if (rows[r].every(function(k){ return cur.done[k]; })) cpD++; }); }
