@@ -174,12 +174,6 @@
   "note": "the Plate L / Plate R columns for the layout plates"
  },
  {
-  "name": "syncNow #0",
-  "old": "    if (!WELD && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });\n",
-  "new": "    if (!WELD && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });\n    if (WELD && lsGet('weld-pk-dirty:' + id) && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ }).then(function(){ lsSet('weld-pk-dirty:' + id, null); });\n    if (WELD) lsSet('weld-pk-dirty:' + id, null);\n",
-  "note": "the pickets tick goes up to Dave's tablet"
- },
- {
   "name": "sendComplete #0",
   "old": "  if (!cur || !cur.w.fin) return;\n",
   "new": "  if (!cur || !cur.w.fin) return;\n  if (cur.f.direct){ cur.w.direct = 1; cur.w.name = cur.f.name; saveW(); return directMove(cur.f, 'c', cur.w.fin.by, cur.w.fin.at); }\n",
@@ -206,7 +200,7 @@
  {
   "name": "pullW #0",
   "old": "    wChecked[id] = 1; if (!r.prog) return;\n    var m = mergeProg(wLoad(id), decodeProg(JSON.parse(r.prog)));\n    wSave(id, m); writeWSum(id, m);\n",
-  "new": "    wChecked[id] = 1;\n    var mine = wLoad(id), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null, m = remote ? mergeProg(mine, remote) : mine;\n    if (remote){ wSave(id, m); writeWSum(id, m); }\n    // the weld tablet also sends up anything the backend is missing (a Welding complete or ticks whose save didn't get through),\n    // so every tablet, and Shop Cuts, sees the same thing\n    var sig = function(x){ return JSON.stringify([x.fin, x.finX || 0, x.done, x.un || {}]); };\n    if (WELD && (m.fin || Object.keys(m.done).length) && (!remote || sig(m) !== sig(remote)))\n      return api('progset', { id: wId(id), prog: JSON.stringify(encodeProg(m)) }).catch(function(){});\n",
+  "new": "    wChecked[id] = 1;\n    var mine = wLoad(id), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null, m = remote ? mergeProg(mine, remote) : mine;\n    if (remote){ wSave(id, m); writeWSum(id, m); }\n    // the weld tablet also sends up anything the backend is missing (a Welding complete or ticks whose save didn't get through),\n    // so every tablet, and Shop Cuts, sees the same thing\n    if (WELD && (m.fin || Object.keys(m.done).length) && (!remote || recSig(m) !== recSig(remote))) markMissing(WPROG + id, wId(id), m.name);\n",
   "note": "weld sign-offs always reach the backend"
  },
  {
@@ -356,7 +350,7 @@
  {
   "name": "sheet taps: pickets",
   "old": "  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
-  "new": "  var pkt = e.target.closest('[data-pkt]');\n  if (pkt && WELD){\n    var on = pkt.getAttribute('data-pkt') === '1';\n    return confirmBox(on ? 'Mark the pickets for ' + cur.f.name.replace(/\\.xls[xm]$/i, '') + ' as cut? Dave’s tablet will show Pickets Cut: YES.' : 'Mark the pickets as NOT cut? Dave’s tablet will show Pickets Cut: NO.', function(){\n      setTick(PK_KEY, on); lsSet('weld-pk-dirty:' + cur.f.id, 1); saveProg(); var yp = window.scrollY; renderCur(); window.scrollTo(0, yp);\n    });\n  }\n  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
+  "new": "  var pkt = e.target.closest('[data-pkt]');\n  if (pkt && WELD){\n    var on = pkt.getAttribute('data-pkt') === '1';\n    return confirmBox(on ? 'Mark the pickets for ' + cur.f.name.replace(/\\.xls[xm]$/i, '') + ' as cut? Dave’s tablet will show Pickets Cut: YES.' : 'Mark the pickets as NOT cut? Dave’s tablet will show Pickets Cut: NO.', function(){\n      setTick(PK_KEY, on); saveProg(); var yp = window.scrollY; renderCur(); window.scrollTo(0, yp);\n    });\n  }\n  if (WELD && !e.target.closest('.laybtn')) return;   // the welder's tablet only ticks welds (and opens layouts)\n",
   "note": "Ian can check off Pickets cut (shared with Dave\\u2019s tablet)"
  },
  {

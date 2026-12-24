@@ -401,14 +401,12 @@ function weldSign(f, name){
   if (!SHOP_CREW.concat(WELD_CREW, FIELD_CREW).some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){
     var o = lsGet('shop-others') || []; if (!o.some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){ o.push(name); lsSet('shop-others', o); }
   }
-  var w = wLoad(f.id); w.fin = { by: name, at: Date.now() }; w.name = f.name; w.t = Date.now(); if (f.direct) w.direct = 1; wSave(f.id, w); writeWSum(f.id, w);
+  var w = wLoad(f.id); w.fin = { by: name, at: Math.max(Date.now(), (w.finX || 0) + 1) }; w.name = f.name; w.t = Date.now(); if (f.direct) w.direct = 1; wSave(f.id, w); writeWSum(f.id, w); markUnsent(WPROG + f.id, wId(f.id), f.name);
+  lsSet('shop-uncomplete', uncList().filter(function(x){ return x !== f.id; }));
   if (f.direct) directMove(f, 'c', name, w.fin.at);
   renderList(false); toast('✓ ' + f.name.replace(/\.xls[xm]$/i, '') + ' welded · ' + name);
   // share the sign-off with the other tablets, then make the hard copy and move the job to Completed
-  api('progget', { id: wId(f.id) }).then(function(r){
-    var m = mergeProg(wLoad(f.id), decodeProg(r.prog ? JSON.parse(r.prog) : null)); wSave(f.id, m);
-    return api('progset', { id: wId(f.id), prog: JSON.stringify(encodeProg(m)) });
-  }).catch(function(){}).then(function(){ if (!f.direct) catchUpCompleted(); });
+  sendRec(WPROG + f.id).catch(function(){}).then(function(){ if (!f.direct) catchUpCompleted(); });
 }
 // ---------- gate shop drawings (PDFs in Railings / Ready To Weld; Welded moves them to Ready To Weld / Welded) ----------
 var gates = lsGet('weld-gates') || [], gatesDone = lsGet('weld-gates-done') || [], gateBusy = false, curGate = null, gateZoom = 1, gateDoc = null;
@@ -445,7 +443,7 @@ function gateApply(list, done){
 function flushGates(){
   var p = gatePend(); if (!p.length) return Promise.resolve();
   var x = p[0];
-  return api(x.a === 'c' ? 'weldcomplete' : 'welduncomplete', { id: x.id, at: x.at, by: x.by }).then(function(){
+  return pApi(x.a === 'c' ? 'weldcomplete' : 'welduncomplete', { id: x.id, at: x.at, by: x.by }).then(function(){
     lsSet(GPEND, gatePend().filter(function(y){ return y.k !== x.k; })); return flushGates();
   }, function(e){
     // the drawing was moved or removed in Drive: drop the request rather than retrying forever
@@ -455,7 +453,7 @@ function flushGates(){
 }
 function loadGates(){
   if (!WELD || gateBusy) return; gateBusy = true;
-  flushGates().catch(function(){}).then(function(){ return api('weldlist'); }).then(function(r){
+  flushGates().catch(function(){}).then(function(){ return pApi('weldlist', {}, 45000); }).then(function(r){
     gateBusy = false;
     gateApply(r.files || [], r.done || []);
     if (directJobs().length) prefetch();   // so straight-to-welding jobs get their Rails and Posts counts
@@ -469,7 +467,7 @@ function loadGates(){
 function gateFile(g){
   return kvGet('gate:' + g.id).then(function(c){
     if (c && c.b64 && c.updated === g.updated) return c.b64;
-    return api('weldopen', { id: g.id }).then(function(r){ kvSet('gate:' + g.id, { b64: r.b64, updated: g.updated }); return r.b64; }, function(e){ if (c && c.b64) return c.b64; throw e; });
+    return pApi('weldopen', { id: g.id }, 45000).then(function(r){ kvSet('gate:' + g.id, { b64: r.b64, updated: g.updated }); return r.b64; }, function(e){ if (c && c.b64) return c.b64; throw e; });
   });
 }
 // stair sheet PDFs open in the same stair viewer as Shop Cuts (same cut ticks, same Welded box per stair)
@@ -586,17 +584,17 @@ function gateStairTap(e){
   var G = gateStairs; if (!G || el('gate').hidden) return;
   var z = e.target.closest('[data-gzoom]'); if (z){ stairDraw(+z.getAttribute('data-gzoom'), false, G).then(function(u){ pdfZoom(u, z.querySelector('img').alt); }); return; }
   var b = e.target.closest('[data-gst]'); if (!b) return;
-  var k = 'SW' + b.getAttribute('data-gst'), t = nowSec(), st = G.st; st.un = st.un || {};
+  var k = 'SW' + b.getAttribute('data-gst'), st = G.st, t = after(st, k); st.un = st.un || {};
   if (st.done[k]){ delete st.done[k]; st.un[k] = t; } else { st.done[k] = t; delete st.un[k]; }
-  st.t = Date.now(); lsSet(progKey(wId(G.g.id)), encodeProg(st)); var y = window.scrollY; drawGate(); window.scrollTo(0, y);
+  st.t = Date.now(); st.name = G.g.name; lsSet(progKey(wId(G.g.id)), encodeProg(st)); markUnsent(progKey(wId(G.g.id)), wId(G.g.id), G.g.name); var y = window.scrollY; drawGate(); window.scrollTo(0, y);
   clearTimeout(gateStairT); gateStairT = setTimeout(gateStairSync, 800);
 }
 function gateStairSync(){
-  var G = gateStairs; if (!G) return; var id = wId(G.g.id), enc = function(x){ return JSON.stringify(encodeProg(x)); };
-  api('progget', { id: id }).then(function(r){ if (gateStairs !== G) return;
-    var m = mergeProg(Object.assign({ tl: [], tla: [] }, G.st), decodeProg(r.prog ? JSON.parse(r.prog) : null)), mJ = enc(m);
-    if (mJ !== enc(G.st)){ G.st = m; lsSet(progKey(id), encodeProg(m)); var y = window.scrollY; drawGate(); window.scrollTo(0, y); }
-    if (mJ !== r.prog) return api('progset', { id: id, prog: mJ }); }).catch(function(){});
+  var G = gateStairs; if (!G) return; var id = wId(G.g.id);
+  pApi('progget', { id: id }).then(function(r){ if (gateStairs !== G) return;
+    var m = mergeProg(Object.assign({ tl: [], tla: [] }, G.st), decodeProg(r.prog ? JSON.parse(r.prog) : null));
+    if (recSig(m) !== recSig(G.st)){ G.st = m; lsSet(progKey(id), encodeProg(m)); var y = window.scrollY; drawGate(); window.scrollTo(0, y); }
+    }).catch(function(){});
 }
 el('gatePages').addEventListener('click', gateStairTap);
 function gateFin(g, done){
@@ -642,7 +640,7 @@ function rmItems(){
 }
 function loadRemakes(){
   if (!WELD || rmBusy) return; rmBusy = true;
-  api('weldremakes').then(function(r){
+  pApi('weldremakes').then(function(r){
     var cut = Date.now() - 45 * 864e5, now = {};
     rmCur = r.remakes || []; rmCur.forEach(function(x){ now[x.id] = 1; });
     rmGone = (r.gone || []).filter(function(g){ return g.gone >= cut && !now[g.id]; });
@@ -651,7 +649,7 @@ function loadRemakes(){
     return Promise.all(rmCur.concat(rmGone).map(function(x){
       var id = 'rm' + x.id;
       return Promise.all([
-        api('progget', { id: id }).then(function(p){ if (p.prog) lsSet(progKey(id), encodeProg(decodeProg(JSON.parse(p.prog)))); }),
+        pApi('progget', { id: id }).then(function(p){ if (p.prog) lsSet(progKey(id), encodeProg(decodeProg(JSON.parse(p.prog)))); }),
         pullW(id)
       ]).catch(function(){});
     }));
@@ -776,10 +774,9 @@ function shopFillState(s, items, fin){
 // the shop's record for a job: merge the backend copy, tick everything, save here and on the backend. Resolves with the filled record.
 function weldFillShop(id, items, fin){
   var keep = function(m){ lsSet(progKey(id), encodeProg(m)); writeSum(id, { dn: m.tot, fin: m.fin, asm: m.asm }, m.tot); return m; };
-  return api('progget', { id: id }).then(function(r){
-    var m = keep(shopFillState(mergeProg(decodeProg(lsGet(progKey(id))), decodeProg(r.prog ? JSON.parse(r.prog) : null)), items, fin));
-    return api('progset', { id: id, prog: JSON.stringify(encodeProg(m)) }).catch(function(){}).then(function(){ return m; });
-  }, function(){ return keep(shopFillState(decodeProg(lsGet(progKey(id))), items, fin)); });
+  return pApi('progget', { id: id }).then(function(r){ return keep(shopFillState(mergeProg(decodeProg(lsGet(progKey(id))), decodeProg(r.prog ? JSON.parse(r.prog) : null)), items, fin)); },
+    function(){ return keep(shopFillState(decodeProg(lsGet(progKey(id))), items, fin)); })
+    .then(function(m){ markUnsent(progKey(id), id, m.name); return m; });   // sent (and kept trying) by save.js
 }
 // inside a job: fill the open job straight away (so the hard copy has it), then share it
 function weldFillCur(){
@@ -815,10 +812,8 @@ function wpdfKeys(P){
 }
 function wpdfTick(id, keys, at, fin){
   var t = Math.floor(at / 1000), fill = function(s){ s.un = s.un || {}; keys.forEach(function(k){ if (!s.done[k]){ s.done[k] = t; delete s.un[k]; } }); if (fin) s.fin = fin; s.t = at; lsSet(progKey(id), encodeProg(s)); return s; };
-  return api('progget', { id: id }).then(function(r){
-    var s = fill(mergeProg(Object.assign({ tl: [], tla: [] }, decodeProg(lsGet(progKey(id)))), decodeProg(r.prog ? JSON.parse(r.prog) : null)));
-    return api('progset', { id: id, prog: JSON.stringify(encodeProg(s)) });
-  }, function(){ fill(decodeProg(lsGet(progKey(id)))); }).catch(function(){});
+  return pApi('progget', { id: id }).then(function(r){ fill(mergeProg(Object.assign({ tl: [], tla: [] }, decodeProg(lsGet(progKey(id)))), decodeProg(r.prog ? JSON.parse(r.prog) : null))); },
+    function(){ fill(decodeProg(lsGet(progKey(id)))); }).then(function(){ markUnsent(progKey(id), id, ''); });
 }
 function wpdfHtml(f, P, by, at){
   var c = function(x){ return esc(x); }, when = c(by) + ', ' + c(new Date(at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
