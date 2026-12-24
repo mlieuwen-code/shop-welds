@@ -110,7 +110,7 @@ table.sheet td.pkyes{background:var(--doneink, #2E6B2A)!important;color:#fff!imp
 /* the weld tablet has Alerts beside Small Parts and Refresh: a smaller title on phones */
 @media (max-width:560px){.brand.top{gap:8px}.brand.top .eyebrow{display:none}.brand.top .btn{padding:8px 10px;font-size:13px;min-height:0;min-width:0}.brand.top b{font-size:13px}}
 /* phones: the weld header has one more button (Alerts), so the buttons drop to a row of their own under the title */
-@media (max-width:600px){.brand.top{flex-wrap:wrap!important;row-gap:8px}.brand.top>span[style*="flex:1"]{flex:1 0 100%!important;height:0}}
+@media (max-width:600px){.job .cnts{margin-left:auto}.brand.top .btn{min-height:44px}.brand.top{flex-wrap:wrap!important;row-gap:8px}.brand.top>span[style*="flex:1"]{flex:1 0 100%!important;height:0}}
 .gpage{cursor:zoom-in}
 .gstairs{display:flex;flex-direction:column;gap:14px}
 .gsnote{margin:0;background:#fff;border-radius:12px;padding:10px 14px;font-size:16px;font-weight:600;color:#3B4A56}
