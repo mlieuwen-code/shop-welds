@@ -737,6 +737,7 @@ function wpCheck(){
     });
   }).catch(function(){});
 }
+window.addEventListener('crewpin', wpCheck);   // the alerts helper keeps its own copy of the PIN
 function wpTurnOn(){
   Notification.requestPermission().then(function(p){
     if (p !== 'granted'){ wpBtn(p === 'denied' ? 'blocked' : 'off'); throw { message: p === 'denied' ? 'Notifications are blocked for Shop Welds' : 'Notifications weren’t allowed' }; }
